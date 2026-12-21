@@ -65,15 +65,15 @@ import * as THREE from 'three';
 const S=[
  {k:'sala',u0:0.3,t:'Sala e jantar',e:'Apartamento T3',d:'Sala virada a poente para a avenida, com parede em ripado de nogueira e sanca oval iluminada.',pano:'rooms/sala_360.jpg',stills:[['renders/sala_01_v2.jpg','Sala'],['renders/sala_02_v2.jpg','Jantar']]},
  {k:'cozinha',u0:0.2,t:'Cozinha',e:'Apartamento T3',d:'Cozinha encostada à parede, com armários em cobre escovado, pedra Patagonia e pavimento em S entre carvalho e pedra.',pano:'rooms/cozinha_360.jpg',stills:[['renders/cozinha_01.jpg','Bar'],['renders/cozinha_02.jpg','Corredor']]},
- {k:'suite',u0:0.6,t:'Suite',e:'Apartamento T3',d:'Suite com closet envidraçado em caixilho de cobre e casa de banho privativa.',pano:'rooms/suite_360.jpg',stills:[['renders/suite_01_v4.jpg','Quarto'],['renders/suite_closet_v2.jpg','Closet']]},
+ {k:'suite',u0:0.6,t:'Suite',e:'Apartamento T3',d:'Suite com closet e casa de banho privativa.',pano:'rooms/suite_360.jpg',stills:[['renders/suite_01_v4.jpg','Quarto']]},
  {k:'wc',u0:0.2,t:'Casa de banho',e:'Apartamento T3',d:'Casa de banho principal em cerâmica Slabstone, pedra Desert Soul, louças pretas e torneiras em cobre.',pano:'rooms/wc_360.jpg',stills:[['renders/wc_01.jpg','Lavatório'],['renders/wc_01b.jpg','Louças']]},
  {k:'rooftop',u0:0.25,t:'Rooftop',e:'Cobertura comum',d:'Piscina, deck, espaço de convívio e ginásio envidraçado no topo do edifício.',pano:'rooms/rooftop_360.jpg',walk:'room.html?room=rooftop',stills:[['renders/rooftop_01_v2.jpg','Deck'],['renders/rooftop_piscina.jpg','Piscina'],['renders/rooftop_convivio.jpg','Convívio · ilustrativo'],['renders/rooftop_ginasio.jpg','Ginásio · ilustrativo'],['renders/rooftop_jardim.jpg','Jardim']]},
- {k:'exterior',t:'Exterior',e:'Santarém',d:'O edifício na avenida, com ciclovia, passeio arborizado e jardim no topo norte.',stills:[['renders/exterior_aerial_photo.jpg','Vista aérea'],['renders/ext_esquina.jpg','Topo norte'],['renders/ext_entrada.jpg','Entrada'],['renders/ext_aerea_noite.jpg','Vista aérea']]},
+ {k:'exterior',t:'Exterior',e:'Santarém',d:'O edifício na avenida, com ciclovia, passeio arborizado e jardim no topo norte.',stills:[['renders/ext_aerea_dia.jpg','Vista aérea'],['renders/ext_esquina.jpg','Topo norte'],['renders/ext_entrada.jpg','Entrada'],['renders/ext_aerea_noite.jpg','Vista aérea']]},
 ];
 const HS={
  sala:[{u:.425,v:.56,l:'Hall',menu:[['Cozinha','cozinha'],['Suite','suite'],['Casa de banho','wc']]}],
  cozinha:[{u:.012,v:.56,l:'Sala',go:'sala'},{u:.985,v:.56,l:'Hall',menu:[['Suite','suite'],['Casa de banho','wc']]}],
- suite:[{u:.335,v:.56,l:'Hall',menu:[['Casa de banho','wc'],['Sala','sala'],['Cozinha','cozinha']]},{u:.535,v:.55,l:'Closet',still:2}],
+ suite:[{u:.335,v:.56,l:'Hall',menu:[['Casa de banho','wc'],['Sala','sala'],['Cozinha','cozinha']]}],
  wc:[{u:.755,v:.56,l:'Hall',menu:[['Suite','suite'],['Sala','sala'],['Cozinha','cozinha']]}],
 };
 const $=id=>document.getElementById(id);

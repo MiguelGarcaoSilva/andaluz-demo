@@ -40,7 +40,7 @@ nav a:hover{opacity:1;color:var(--cu)}
 
 /* hero */
 #hero{position:relative;height:100vh;min-height:620px;overflow:hidden;color:#fff;background:#222}
-#hero .ph{position:absolute;inset:-3%;background:url(renders/exterior_aerial_photo.jpg) 55% 45%/cover;animation:kb 26s ease-in-out infinite alternate}
+#hero .ph{position:absolute;inset:-3%;background:url(renders/ext_aerea_dia.jpg) 55% 45%/cover;animation:kb 26s ease-in-out infinite alternate}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.07) translate(-1%,-1%)}}
 #hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 48%,rgba(0,0,0,.62) 100%)}
 #hero .txt{position:absolute;left:0;right:0;bottom:11vh;z-index:2}
@@ -67,7 +67,7 @@ nav a:hover{opacity:1;color:var(--cu)}
 .floors button:hover,.floors button.hov{background:#ece6dd}
 .floors button.on{background:var(--ink);color:#fff}
 .floors button.on span{color:#cfc8bf}
-.stage{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:16/9;background:#ddd}
+.stage{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:2560/1821;background:#ddd}
 .stage img,.stage svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .stage svg polygon{fill:rgba(194,104,47,0);stroke:rgba(255,255,255,0);stroke-width:2;cursor:pointer;transition:fill .18s,stroke .18s}
 .stage svg polygon.hov{fill:rgba(194,104,47,.32);stroke:rgba(255,255,255,.9)}
@@ -192,7 +192,7 @@ footer .brand{color:var(--ink)}
   <p>Três blocos unidos por uma linha contínua de varandas brancas e cobre. 48 apartamentos, do T2 ao T4, com rooftop de piscina, convívio e ginásio.</p>
   <div class="cta"><a class="btn solid" href="#pisos">Escolher apartamento</a><a class="btn ghost" href="visita.html?s=sala">Visita virtual 360°</a></div>
  </div></div>
- <div class="note">Render sobre fotografia aérea · imagem de trabalho</div>
+ <div class="note">Imagem oficial do empreendimento</div>
 </header>
 
 <section id="facts"><div class="wrap">
@@ -209,10 +209,10 @@ footer .brand{color:var(--ink)}
   <div class="floors" id="floors"></div>
   <div>
    <div class="stage" id="stage">
-    <img src="renders/exterior_aerial_photo.jpg" alt="Vista aérea do Andaluz Residence">
-    <svg id="ov" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"></svg>
+    <img src="renders/ext_aerea_dia.jpg" alt="Vista aérea do Andaluz Residence">
+    <svg id="ov" viewBox="0 0 2560 1821" preserveAspectRatio="xMidYMid slice"></svg>
     <div class="tag" id="tag"></div>
-    <div class="tip">Imagem de trabalho · pisos indicativos</div>
+    <div class="tip">Imagem oficial · pisos indicativos</div>
    </div>
    <div class="ficha" id="ficha"></div>
   </div>
@@ -284,7 +284,7 @@ const $=s=>document.querySelector(s);
 /* ── galleries ── */
 const INT=[['renders/sala_01_v2.jpg','Sala','g7 tall'],['renders/sala_02_v2.jpg','Jantar','g5 tall'],
  ['renders/cozinha_01.jpg','Cozinha','g5 mid'],['renders/cozinha_02.jpg','Cozinha em cobre e Patagonia','g7 mid'],
- ['renders/suite_01_v4.jpg','Suite','g8 tall'],['renders/suite_closet_v2.jpg','Closet','g4 tall'],
+ ['renders/suite_01_v4.jpg','Suite','g12 tall'],
  ['renders/wc_01.jpg','Casa de banho','g6 mid'],['renders/quarto3_01.jpg','Quarto · ilustrativo','g6 mid']];
 const ROOF=[['renders/rooftop_01_v2.jpg','Deck','g7 tall'],['renders/rooftop_piscina.jpg','Piscina','g5 tall'],
  ['renders/rooftop_convivio.jpg','Espaço de convívio','g4 mid',1],['renders/rooftop_ginasio.jpg','Ginásio','g4 mid',1],['renders/rooftop_jardim.jpg','Jardim de lavanda','g4 mid']];
@@ -299,27 +299,26 @@ LB.querySelector('.x').onclick=()=>LB.classList.remove('on');LB.querySelector('.
 LB.onclick=e=>{if(e.target===LB)LB.classList.remove('on');};
 addEventListener('keydown',e=>{if(!LB.classList.contains('on'))return;if(e.key==='Escape')LB.classList.remove('on');if(e.key==='ArrowLeft')lb(li-1);if(e.key==='ArrowRight')lb(li+1);});
 
-/* ── floors over the aerial image (image pixels, 1920×1080). Traced on the current working composite:
-   front face from the north end (x≈655) to the south end (x≈1240); top = roof edge, bottom = street.
-   Replace these curves when the final aerial render is in. ── */
-const TOP=[[655,512],[770,525],[970,490],[1240,392]], BOT=[[655,845],[820,835],[970,780],[1240,598]];
-const ROOFBACK=[[655,468],[900,425],[1240,365]];
-function curve(P,x){ // Lagrange through the points
- let y=0;for(let i=0;i<P.length;i++){let w=1;for(let j=0;j<P.length;j++)if(j!==i)w*=(x-P[j][0])/(P[i][0]-P[j][0]);y+=w*P[i][1];}return y;}
-const G=3.4,H=3.15,TOT=G+7*H;const frac=f=>f===0?0:(G+(f-1)*H)/TOT;
-const lvl=(f,x)=>{const t=frac(f);return curve(BOT,x)+(curve(TOP,x)-curve(BOT,x))*t;};
-const XS=[];for(let x=655;x<=1240;x+=15)XS.push(x);
+/* ── floors over the official day aerial (ext_aerea_dia.jpg, 2560×1821). Lines traced in a 2283-px-wide
+   preview and scaled by K. Each line: y at four x stations along the avenue facade (flat front, then perspective). ── */
+const IW=2560,IH=1821,K=2560/2283;
+const XD=[260,1050,1550,2050];
+const LV_L=[150,325,490,660,835,1010,1185,1360,1500], LV_R=[622,702,778,855,935,1015,1095,1175,1239];
+const ROOFTOP=[85,95,345,590];
+const line=i=>{const L=LV_L[i],R=LV_R[i],m=L+10;return [L,m,m+(R-m)*.42,R];};
+const P=(ys)=>XD.map((x,j)=>[x*K,ys[j]*K]);
+const band=(t,b)=>[...P(t),...P(b).reverse()];
 const FLOORS=[{f:8,name:'Rooftop',short:'piscina · ginásio'},...[7,6,5,4,3,2,1].map(f=>({f,name:`${f}.º piso`,short:'2 T4 · 4 T3'})),{f:0,name:'Rés-do-chão',short:'6 T2'}];
 const ov=$('#ov'),NS='http://www.w3.org/2000/svg';
 for(const F of FLOORS){let pts;
- if(F.f===8)pts=[...XS.map(x=>[x,curve(TOP,x)]),...XS.slice().reverse().map(x=>[x,curve(ROOFBACK,x)])];
- else pts=[...XS.map(x=>[x,lvl(F.f,x)+(F.f===0?0:-1)]),...XS.slice().reverse().map(x=>[x,lvl(F.f+1,x)+1])];
+ if(F.f===8)pts=band(ROOFTOP,line(0));
+ else pts=band(line(7-F.f),line(8-F.f));
  const p=document.createElementNS(NS,'polygon');p.setAttribute('points',pts.map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '));p.dataset.f=F.f;ov.appendChild(p);F.poly=p;
- const mid=F.f===8?[1000,curve(TOP,1000)-30]:[1000,(lvl(F.f,1000)+lvl(F.f+1,1000))/2];F.mid=mid;
+ const ys=F.f===8?line(0):line(7-F.f).map((v,j)=>(v+line(8-F.f)[j])/2);F.mid=[XD[1]*K,(F.f===8?line(0)[1]-40:ys[1])*K];
  const b=document.createElement('button');b.dataset.f=F.f;b.innerHTML=`${F.name}<span>${F.short}</span>`;$('#floors').appendChild(b);F.btn=b;
  for(const el of [p,b]){el.addEventListener('mouseenter',()=>hover(F));el.addEventListener('mouseleave',()=>hover(null));el.addEventListener('click',()=>pick(F));}}
 const tag=$('#tag');
-function toScreen([x,y]){const r=ov.getBoundingClientRect();const s=Math.max(r.width/1920,r.height/1080);return [r.width/2+(x-960)*s,r.height/2+(y-540)*s];}
+function toScreen([x,y]){const r=ov.getBoundingClientRect();const s=Math.max(r.width/IW,r.height/IH);return [r.width/2+(x-IW/2)*s,r.height/2+(y-IH/2)*s];}
 function hover(F){for(const G of FLOORS){G.poly.classList.toggle('hov',G===F);G.btn.classList.toggle('hov',G===F);}
  if(!F){tag.style.opacity=0;return;}const [x,y]=toScreen(F.mid);tag.style.left=x+'px';tag.style.top=(y-6)+'px';tag.textContent=F.name;tag.style.opacity=1;}
 const UNITS_T3={t:'T3',d:'≈ 150 m² · 3 quartos (1 suite) · sala e suite a poente',plan:true};
@@ -339,7 +338,7 @@ function pick(F){for(const G of FLOORS){G.poly.classList.toggle('on',G===F);G.bt
   ${x.plan?`<div class="a"><button class="btn enter" data-enter="${F.f}">Entrar no apartamento</button><a class="btn line" href="#t3">Planta</a></div>`:''}</div>`).join('')}</div>`;
  fi.querySelectorAll('[data-enter]').forEach(b=>b.onclick=()=>enter(F));}
 function enter(F){const st=$('#stage');st.scrollIntoView({behavior:'smooth',block:'center'});
- const [x,y]=F.mid;const ox=(x/1920*100).toFixed(1)+'%',oy=(y/1080*100).toFixed(1)+'%';
+ const [x,y]=F.mid;const ox=(x/IW*100).toFixed(1)+'%',oy=(y/IH*100).toFixed(1)+'%';
  setTimeout(()=>{st.classList.add('zoom');for(const el of st.querySelectorAll('img,svg')){el.style.transformOrigin=`${ox} ${oy}`;el.style.transform='scale(5.5)';}
   $('#veil').classList.add('on');setTimeout(()=>location.href=WALK?'room.html?room=apt':'visita.html?s=sala&in=1',1700);},350);}
 let WALK=false;fetch('rooms/apt.json',{method:'HEAD'}).then(r=>{WALK=r.ok&&(r.headers.get('content-type')||'').includes('json');if(WALK)document.querySelectorAll('a[href="visita.html?s=sala&in=1"]').forEach(a=>a.href='room.html?room=apt');}).catch(()=>{});
