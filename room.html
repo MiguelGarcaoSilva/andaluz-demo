@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Andaluz · Visita 3D</title>
+<style>
+ html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:Lato,system-ui,sans-serif;color:#fff}
+ canvas{display:block;touch-action:none}
+ #ui{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw}
+ #ui button{font:600 12px/1 Lato,system-ui;letter-spacing:.08em;text-transform:uppercase;padding:11px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.45);color:#fff;backdrop-filter:blur(10px);cursor:pointer}
+ #ui button:hover{background:rgba(196,102,42,.85);border-color:transparent}
+ #load{position:fixed;inset:0;display:grid;place-items:center;background:#15161a;transition:opacity .8s;font:300 14px Lato,system-ui;letter-spacing:.2em;text-transform:uppercase}
+ #help{position:fixed;left:18px;top:16px;font:12px/1.5 Lato,system-ui;opacity:.75;text-shadow:0 1px 3px #000}
+ #ill{position:fixed;right:18px;top:16px;font:600 11px Lato,system-ui;letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border-radius:999px;background:rgba(20,20,22,.55);backdrop-filter:blur(8px)}
+ #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
+ #where{position:fixed;left:50%;top:56px;transform:translateX(-50%);font:300 22px/1 Lato,system-ui;letter-spacing:.06em;text-shadow:0 1px 8px rgba(0,0,0,.6);transition:opacity .5s;pointer-events:none}
+ #mini{position:fixed;right:18px;bottom:22px;width:210px;border-radius:14px;overflow:hidden;background:rgba(20,20,22,.55);backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:crosshair}
+ #mini img{display:block;width:100%;opacity:.92}
+ #mini .me{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#c4662a;border:2px solid #fff;box-shadow:0 0 0 6px rgba(196,102,42,.25)}
+ #mini .cone{position:absolute;width:0;height:0;margin:-30px 0 0 -14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid rgba(196,102,42,.35);transform-origin:14px 30px}
+ #joy{position:fixed;left:26px;bottom:90px;width:120px;height:120px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.3);backdrop-filter:blur(6px);display:none;touch-action:none}
+ #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,255,255,.85)}
+ @media (hover:none){#joy{display:block}#help{display:none}#mini{width:140px;bottom:90px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body><div id="demoTag" style="position:fixed;left:10px;bottom:10px;z-index:99999;font:600 10px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 10px;border-radius:999px;pointer-events:none">Demonstração conceptual · não oficial · imagens ilustrativas</div>
+<div id="load">A carregar…</div><div id="fade"></div>
+<div id="help">Arraste para olhar · clique no chão para andar · WASD / setas</div>
+<div id="ui"></div><div id="where"></div><div id="joy"><i></i></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+// lightmaps already carry the diffuse light: the environment map adds reflections only
+THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace(
+ 'iblIrradiance += getIBLIrradiance( geometryNormal );','#ifndef USE_LIGHTMAP\n\tiblIrradiance += getIBLIrradiance( geometryNormal );\n#endif');
+// lightmaps are stored as (L/S)^(1/4): decode with ^4 (lightMapIntensity = S*PI)
+THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;','vec3 lmE = lightMapTexel.rgb; lmE*=lmE; lmE*=lmE; vec3 lightMapIrradiance = lmE * lightMapIntensity;');
+const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const BASE='rooms/';
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.AgXToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,3000);
+const pmrem=new THREE.PMREMGenerator(renderer);const TL=new THREE.TextureLoader();
+const extra=(o,k)=>{for(let p=o;p;p=p.parent){if(p.userData&&p.userData[k]!==undefined)return p.userData[k];}return undefined;};
+let meta,yaw=0,pitch=0,target=null,floorMeshes=[];const keys={};
+async function load(room){
+ meta=await (await fetch(BASE+room+'.json')).json();
+ renderer.toneMappingExposure=Math.pow(2,meta.exposure||0);
+ const lms=await Promise.all((meta.lightmaps||[]).map(l=>TL.loadAsync(BASE+l.file).then(t=>{t.flipY=false;t.channel=1;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;return t;})));
+ if(meta.env){const e=await TL.loadAsync(BASE+meta.env);e.mapping=THREE.EquirectangularReflectionMapping;e.colorSpace=THREE.SRGBColorSpace;scene.background=e;scene.environment=pmrem.fromEquirectangular(e).texture;}
+ const g=await new GLTFLoader().loadAsync(BASE+room+'.glb');
+ g.scene.traverse(o=>{if(!o.isMesh)return;const lmg=extra(o,'lmg'),unlit=extra(o,'unlit');
+  const mats=Array.isArray(o.material)?o.material:[o.material];
+  const out=mats.map(m=>{
+   if(unlit){return new THREE.MeshBasicMaterial({map:m.map||null,color:m.map?0xffffff:m.color,side:THREE.DoubleSide,fog:false});}
+   if(m.map)m.map.anisotropy=8;
+   if(lmg!==undefined&&lms[lmg]&&o.geometry.attributes.uv1){m.lightMap=lms[lmg];m.lightMapIntensity=meta.lightmaps[lmg].scale*Math.PI;m.envMapIntensity=1;}
+   else{m.envMapIntensity=1;}
+   m.needsUpdate=true;return m;});
+  o.material=Array.isArray(o.material)?out:out[0];
+  if(o.geometry.boundingBox===null)o.geometry.computeBoundingBox();
+  floorMeshes.push(o);});
+ scene.add(g.scene);
+ const vp=Q.get('vp');go(vp!==null&&meta.viewpoints&&meta.viewpoints[+vp]?meta.viewpoints[+vp]:meta.spawn,true);if(Q.get('ui')==='0'){document.getElementById('help').remove();document.getElementById('ui').style.display='none';}
+ const ui=document.getElementById('ui');{const b=document.createElement('button');b.textContent='← Andaluz';b.onclick=()=>{document.getElementById('fade').style.opacity=1;setTimeout(()=>location.href='index.html',450);};ui.appendChild(b);}
+ for(const v of meta.viewpoints||[]){const b=document.createElement('button');b.textContent=v.name;b.onclick=()=>go(v);ui.appendChild(b);}
+ for(const l of meta.links||[]){const b=document.createElement('button');b.textContent='→ '+l.label;b.onclick=()=>{document.getElementById('fade').style.opacity=1;const APT=['sala','cozinha','suite','wc','quartos'].includes(l.to);setTimeout(()=>{(APT?fetch(BASE+'apt.json',{method:'HEAD'}).then(r=>r.ok?{to:'apt'}:null).catch(()=>null):Promise.resolve(null)).then(a=>{if(a){location.href='room.html?room=apt';return;}fetch(BASE+l.to+'.json',{method:'HEAD'}).then(r=>{location.href=r.ok?'room.html?room='+l.to:'visita.html?s='+l.to;}).catch(()=>location.href='visita.html?s='+l.to);});},450);};ui.appendChild(b);}
+ const L=document.getElementById('load');if(Q.get('ui')==='0')L.remove();else{L.style.opacity=0;setTimeout(()=>L.remove(),900);}
+ if(meta.illustrative){const b=document.createElement('div');b.id='ill';b.textContent=typeof meta.illustrative==='string'?meta.illustrative:'Imagem ilustrativa';document.body.appendChild(b);}
+ if(meta.plan){const m=document.createElement('div');m.id='mini';m.innerHTML=`<img src="${BASE+meta.plan.img}" alt=""><div class="cone"></div><div class="me"></div>`;document.body.appendChild(m);
+  m.onclick=e=>{const r=m.getBoundingClientRect(),P=meta.plan;const x=P.x0+(e.clientX-r.left)/r.width*(P.x1-P.x0),z=P.z0+(e.clientY-r.top)/r.height*(P.z1-P.z0);
+   const p=clampWalk(new THREE.Vector3(x,0,z));target={p,t:0};};}
+ if(meta.rooms)document.getElementById('help').textContent='Ande livremente pela casa · arraste para olhar · clique no chão ou WASD';
+ window.__room={scene,camera,renderer,meta,go};}
+let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
+ if(meta.rooms){const r=meta.rooms.find(r=>P.x>=Math.min(r.rect[0],r.rect[2])&&P.x<=Math.max(r.rect[0],r.rect[2])&&P.z>=Math.min(r.rect[1],r.rect[3])&&P.z<=Math.max(r.rect[1],r.rect[3]));
+  const n=r?r.name:lastRoom;if(n!==lastRoom){lastRoom=n;const w=document.getElementById('where');w.style.opacity=0;setTimeout(()=>{w.textContent=n;w.style.opacity=1;},250);}}
+ const m=document.getElementById('mini');if(m&&meta.plan){const P2=meta.plan,W=m.clientWidth,H=m.clientHeight;
+  const x=(P.x-P2.x0)/(P2.x1-P2.x0)*W,y=(P.z-P2.z0)/(P2.z1-P2.z0)*H;
+  m.querySelector('.me').style.cssText=`left:${x}px;top:${y}px`;m.querySelector('.cone').style.cssText=`left:${x}px;top:${y}px;transform:rotate(${-yaw*180/Math.PI}deg)`;}}
+function lookAngles(pos,look){const d=new THREE.Vector3(...look).sub(new THREE.Vector3(...pos));yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));}
+function go(v,instant){if(instant){camera.position.set(...v.pos);lookAngles(v.pos,v.look);target=null;return;}
+ target={p:new THREE.Vector3(...v.pos),look:v.look,t:0};}
+function clampWalk(p){const W=meta.walk||[];if(!W.length)return p;let best=null,bd=1e9;
+ for(const r of W){const x=Math.min(Math.max(p.x,Math.min(r[0],r[2])),Math.max(r[0],r[2])),z=Math.min(Math.max(p.z,Math.min(r[1],r[3])),Math.max(r[1],r[3]));const d=(x-p.x)**2+(z-p.z)**2;if(d<bd){bd=d;best=[x,z,r[4]??0];}}
+ p.x=best[0];p.z=best[1];p.y=best[2]+(meta.eye||1.6);return p;}
+// look by dragging, walk by click
+let drag=null,moved=0;const el=renderer.domElement;
+el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;el.setPointerCapture(e.pointerId);});
+el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);yaw+=dx*.0042;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*.0042));drag={x:e.clientX,y:e.clientY};target=null;});
+el.addEventListener('pointerup',e=>{const was=drag;drag=null;if(!was||moved>6)return;
+ const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1),camera);
+ const h=rc.intersectObjects(floorMeshes,false).find(h=>h.face&&h.face.normal&&Math.abs(h.object.localToWorld(h.face.normal.clone()).sub(h.object.localToWorld(new THREE.Vector3())).normalize().y)>.8);
+ if(h){const p=clampWalk(h.point.clone());const d=new THREE.Vector3(Math.sin(-yaw)*-1,0,-Math.cos(yaw));target={p,keepLook:true,t:0};}});
+el.addEventListener('wheel',e=>{camera.fov=Math.max(35,Math.min(80,camera.fov+e.deltaY*.03));camera.updateProjectionMatrix();},{passive:true});
+const joy=document.getElementById('joy'),knob=joy.querySelector('i');let jv=null;
+joy.addEventListener('pointerdown',e=>{e.stopPropagation();joy.setPointerCapture(e.pointerId);jv={f:0,s:0};});
+joy.addEventListener('pointermove',e=>{if(!jv)return;const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const L=Math.hypot(dx,dy),M=r.width/2-12;if(L>M){dx*=M/L;dy*=M/L;}
+ knob.style.transform=`translate(${dx}px,${dy}px)`;jv={f:-dy/M,s:dx/M};});
+joy.addEventListener('pointerup',()=>{jv=null;knob.style.transform='';});
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
+ if(meta){let f=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0),s=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);if(jv){f=jv.f;s=jv.s*.7;}
+  if(f||s){target=null;const sp=(keys['shift']?2.6:1.5)*dt;camera.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp;clampWalk(camera.position);camera.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp;clampWalk(camera.position);}
+  if(target){target.t=Math.min(1,target.t+dt*.7);const k=target.t*target.t*(3-2*target.t);camera.position.lerp(target.p,k*.25+.02);
+   if(target.look){const d=new THREE.Vector3(...target.look).sub(camera.position);const ty=Math.atan2(-d.x,-d.z),tp=Math.atan2(d.y,Math.hypot(d.x,d.z));let dy=ty-yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));yaw+=dy*.08;pitch+=(tp-pitch)*.08;}
+   if(camera.position.distanceTo(target.p)<.01&&target.t>=1)target=null;}}
+ camera.rotation.set(pitch,yaw,0,'YXZ');renderer.render(scene,camera);hud();});
+fetch(BASE+ROOM+'.json',{cache:'no-store'}).then(r=>{if(!r.ok||!(r.headers.get('content-type')||'').includes('json')){location.replace('visita.html?s='+ROOM);return;}
+ load(ROOM).catch(e=>{document.getElementById('load').textContent='Erro: '+e.message;console.error(e);});}).catch(()=>location.replace('visita.html?s='+ROOM));
+</script>
+</body>
+</html>
