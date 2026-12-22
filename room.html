@@ -63,9 +63,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
 const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const SMALL=matchMedia('(hover:none)').matches,BASE='rooms/',TIPO=Q.get('tipo')==='meio'?'meio':'ponta';
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(hover:none)').matches?1.6:2));renderer.setSize(innerWidth,innerHeight);
-/* print curve after AgX, fitted to the path traced sala: deeper shadows, a little more colour. The 360s get the same curve when they are installed (grade_foto.py) */
-{const c=THREE.ShaderChunk.tonemapping_pars_fragment,i=c.indexOf('vec3 AgXToneMapping'),j=c.indexOf('return color;',i);if(i>0&&j>0)THREE.ShaderChunk.tonemapping_pars_fragment=c.slice(0,j)+'color=clamp(color,0.,1.);color=pow(color,1.+.36*pow(1.-color,vec3(1.5)));'+c.slice(j);}
-const EYE={'Entrada':.5,'Distribuição':.65,'Estendal':.6,'Closet':.35,'WC suite':.25,'WC serviço':.15,'Casa de banho':.15,'Cozinha':.3,'Quarto 2':.2,'Quarto 3':.2,'Suite':.15};let eye=0,eyeT=0,eyeSnap=true;
+const EYE={'Entrada':.35,'Distribuição':.4,'Estendal':.4};let eye=0,eyeT=0,eyeSnap=true;
 renderer.toneMapping=THREE.AgXToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,3000);
 const pmrem=new THREE.PMREMGenerator(renderer);const TL=new THREE.TextureLoader();
@@ -123,10 +121,11 @@ ${p&&b?'vec3 q=clamp(vMW,mA+.001,mB-.001),iR=1./(abs(R)+1e-5)*sign(R+1e-9);vec3 
  // sheers: seen along the pleat there is more cloth in the way, so folds read as folds
  // tree crown: light reaches the outer leaves, the inside stays dark
  {const crown=[],B=new THREE.Box3();g.scene.traverse(o=>{if(!o.isMesh)return;const n=o.material.name||'';
-   if(/^Sheer/.test(n)&&!o.material.userData.v){const m=o.material;m.userData.v=1;m.opacity=.74;m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float c=abs(dot(normalize(vNormal),normalize(vViewPosition)));diffuseColor.a=1.-pow(1.-min(diffuseColor.a,.985),1./max(c,.16));diffuseColor.rgb*=mix(.80,1.03,smoothstep(.1,.95,c));}');};m.customProgramCacheKey=()=>'sheer';m.needsUpdate=true;}
+   if(/^Sheer/.test(n)&&!o.material.userData.v){const m=o.material;m.userData.v=1;m.opacity=.86;m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float c=abs(dot(normalize(vNormal),normalize(vViewPosition)));diffuseColor.a=1.-pow(1.-min(diffuseColor.a,.985),1./max(c,.16));diffuseColor.rgb*=mix(.78,1.02,smoothstep(.1,.95,c));}');};m.customProgramCacheKey=()=>'sheer';m.needsUpdate=true;}
    if(/^LeafTone/.test(n)){crown.push(o);B.expandByObject(o);}
-   if(/^TVScreen/.test(n)){o.material.envMapIntensity=.45;o.material.roughness=.08;}});
-  if(crown.length){const C=B.getCenter(new THREE.Vector3()),R=B.getSize(new THREE.Vector3()).multiplyScalar(.5),v=new THREE.Vector3();for(const o of crown){const p=o.geometry.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).sub(C).divide(R);const d=Math.min(1,v.length()),k=(.20+.62*Math.pow(d,2.2))*(1-.30*Math.max(-1,Math.min(1,v.x)))*(1+.16*v.y);c[i*3]=k;c[i*3+1]=k*.96;c[i*3+2]=k*.86;}
+   if(/^TVScreen/.test(n)&&envTex.sala){const t=o.material.clone();t.color.set(0x2c2c2e);o.material=mirrorMat(t,'sala');}
+   if(/^ClosetGlass(\.001)?$/.test(n)){o.material.opacity=.27;o.material.color.set(0x3a2f26);}});
+  if(crown.length){const C=B.getCenter(new THREE.Vector3()),R=B.getSize(new THREE.Vector3()).multiplyScalar(.5),v=new THREE.Vector3();for(const o of crown){const p=o.geometry.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).sub(C).divide(R);const d=Math.min(1,v.length()),k=(.15+.52*Math.pow(d,2.2))*(1-.30*Math.max(-1,Math.min(1,v.x)))*(1+.16*v.y);c[i*3]=k;c[i*3+1]=k*.96;c[i*3+2]=k*.86;}
     o.geometry.setAttribute('color',new THREE.BufferAttribute(c,3));o.material.vertexColors=true;o.material.needsUpdate=true;}}}
  scene.add(g.scene);photo.world=g.scene;
  const vp=Q.get('vp');go(vp!==null&&meta.viewpoints&&meta.viewpoints[+vp]?meta.viewpoints[+vp]:meta.panos&&meta.start?meta.start:meta.spawn,true);if(SMALL&&Q.get('ui')!=='0'){const h=document.createElement('div');h.id='hint';h.textContent='Arraste para olhar, use o círculo para andar';document.body.append(h);setTimeout(()=>{h.style.opacity=0;},5200);setTimeout(()=>h.remove(),6000);}if(Q.get('ui')==='0'){document.getElementById('help').remove();document.getElementById('ui').style.display='none';}
@@ -147,7 +146,7 @@ ${p&&b?'vec3 q=clamp(vMW,mA+.001,mB-.001),iR=1./(abs(R)+1e-5)*sign(R+1e-9);vec3 
  window.__room={photo,route,trip:()=>path,isWalking:()=>!!path,scene,camera,renderer,meta,go,startTop,enterAt};}
 let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
  if(meta.rooms){const r=meta.rooms.find(r=>(r.rects||[r.rect]).some(q=>P.x>=Math.min(q[0],q[2])&&P.x<=Math.max(q[0],q[2])&&P.z>=Math.min(q[1],q[3])&&P.z<=Math.max(q[1],q[3])));
-  const n=r?r.name:lastRoom;if(n!==lastRoom){lastRoom=n;const w=document.getElementById('where');w.style.opacity=0;setTimeout(()=>{w.textContent=n;w.style.opacity=1;},250);}}
+  const n=r?r.name:lastRoom,w=document.getElementById('where');lastRoom=n;const m=photo.cur&&photo.o>.4?photo.cur:n;if(w.dataset.n!==m){w.dataset.n=m;w.style.opacity=0;setTimeout(()=>{w.textContent=m;w.style.opacity=1;},250);}}
  const m=document.getElementById('mini');if(m&&meta.plan){const P2=meta.plan,W=m.clientWidth,H=m.clientHeight;
   const x=(P.x-P2.x0)/(P2.x1-P2.x0)*W,y=(P.z-P2.z0)/(P2.z1-P2.z0)*H;
   m.querySelector('.me').style.cssText=`left:${x}px;top:${y}px`;m.querySelector('.cone').style.cssText=`left:${x}px;top:${y}px;transform:rotate(${-yaw*180/Math.PI}deg)`;}}
@@ -221,10 +220,18 @@ photo.mat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:
   vec3 c=T(u),a=T(u+vec2(px.x,0.)),b=T(u-vec2(px.x,0.)),e=T(u+vec2(0.,px.y)),f=T(u-vec2(0.,px.y));vec3 lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));
   c=clamp(c+(4.*c-a-b-e-f)*.22,lo-.03,hi+.03);c+=(h(gl_FragCoord.xy+s)-.5)*.014;gl_FragColor=vec4(c,o);}`});
 photo.mesh=new THREE.Mesh(new THREE.SphereGeometry(20,64,32),photo.mat);photo.mesh.renderOrder=1e5;photo.mesh.frustumCulled=false;photo.mesh.visible=false;scene.add(photo.mesh);
-photo.load=k=>{const p=meta.panos&&meta.panos[k];if(!p||photo.tex[k]||photo.busy[k])return;photo.busy[k]=1;fetch('renders/pano/'+(PHONE?'m/':'')+p.img).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{imageOrientation:'flipY',colorSpaceConversion:'none'})).then(i=>{const t=new THREE.Texture(i);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;
-  const old=Object.keys(photo.tex);if(old.length>=(PHONE?1:3)){const z=old.find(q=>q!==photo.cur&&q!==k);if(z){photo.tex[z].dispose();photo.tex[z].image.close?.();delete photo.tex[z];}}photo.tex[k]=t;t.size=[i.width,i.height];renderer.initTexture(t);}).catch(()=>{delete meta.panos[k];}).finally(()=>{delete photo.busy[k];});};
+photo.load=async k=>{const p=meta.panos&&meta.panos[k];if(!p||photo.tex[k]||photo.busy[k])return;photo.busy[k]=1;
+ try{const r=await fetch('renders/pano/'+(PHONE?'m/':'')+p.img);if(!r.ok)throw 0;const big=await createImageBitmap(await r.blob(),{imageOrientation:'flipY',colorSpaceConversion:'none'}),W=big.width,H=big.height,K=Math.min(PHONE?16:32,Math.ceil(H/128));
+  const old=Object.keys(photo.tex);if(old.length>=(PHONE?1:2)){const z=old.find(q=>q!==photo.cur&&q!==k);if(z){photo.tex[z].dispose();delete photo.tex[z];}}
+  // sent to the graphics card in strips, one per frame, so that walking never waits for it
+  const set=t=>{t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;return t;},frame=()=>new Promise(q=>requestAnimationFrame(q));
+  const t=set(new THREE.DataTexture(null,W,H,THREE.RGBAFormat));renderer.initTexture(t);
+  for(let n=0;n<K;n++){const y=Math.floor(n*H/K),h=Math.floor((n+1)*H/K)-y,b=await createImageBitmap(big,0,y,W,h),c=set(new THREE.Texture(b));await frame();renderer.copyTextureToTexture(c,t,null,new THREE.Vector2(0,y));b.close();c.dispose();}
+  big.close();t.size=[W,H];photo.tex[k]=t;}
+ catch(e){delete meta.panos[k];}
+ delete photo.busy[k];};
 /* 360s whose doors still differ from the walk stay out until they are rendered from this same model */
-const WAIT=['Sala','Jantar','Cozinha','Suite','Closet','WC suite','Casa de banho','WC serviço','Quarto 2','Quarto 3','Varanda'];
+const WAIT=['Sala','Jantar','Cozinha','Suite','WC suite','Casa de banho','WC serviço','Quarto 2','Quarto 3','Varanda'];
 photo.step=(dt,moving)=>{if(meta.panos&&!photo.trim){photo.trim=1;meta.panos={...meta.panos};for(const k of WAIT)delete meta.panos[k];}const M=meta.panos;if(!M||Q.get('foto')==='0')return;const P=camera.position;photo.still=moving?0:photo.still+dt;
  if(M[lastRoom])photo.load(lastRoom);let k=null;
  if(!moving&&photo.still>.25){k=photo.cur;if(!k){let bd=.95;for(const n in M){if(n!==lastRoom&&!(n==='Jantar'&&lastRoom==='Sala')&&!(n==='Sala'&&lastRoom==='Jantar')&&!(n==='Closet'&&lastRoom==='Suite'))continue;const d=Math.hypot(M[n].pos[0]-P.x,M[n].pos[2]-P.z);if(d<bd){bd=d;k=n;}}}}
