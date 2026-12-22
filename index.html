@@ -81,6 +81,8 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
 #card figcaption div{flex:1;min-width:0}
 #pano{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .7s;touch-action:none;cursor:grab}
 #pano.on{opacity:1;pointer-events:auto}#pano:active{cursor:grabbing}
+#pins{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#pins span{position:absolute;left:0;top:0;padding:5px 10px;border-radius:999px;background:rgba(22,19,15,.66);font-size:12.5px;white-space:nowrap;will-change:transform;transition:opacity .3s}
 #look{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(22,19,15,.7);font-size:13px;pointer-events:none;transition:opacity .5s;white-space:nowrap}
 #walk{min-height:36px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.14);font-weight:700;color:inherit;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
 #walk:hover{background:rgba(255,255,255,.26)}
@@ -124,7 +126,7 @@ html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .sh
  <div id="say"><h1></h1><p></p></div>
  <div id="tools" hidden><label>Piso <select id="floorSel"></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><a id="walk" href="room.html?room=apt">Passear pela casa</a></div>
 </div>
-<div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><div id="pins" aria-hidden="true"></div><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
 <script src="intro_b.js"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -134,18 +136,20 @@ document.documentElement.classList.add('film');
 window.__film=playIntro({hold:/[?&]hold/.test(location.search),onReveal(){document.documentElement.classList.add('film-out');},onDone(){document.documentElement.classList.remove('film');setTimeout(()=>document.documentElement.classList.remove('film-out'),1200);}});
 /* ── content ── */
 const ROOMS={
+ 'Cozinha':['renders/pano/cozinha_v12_still.jpg','Pedra tipo Patagónia, móveis em rose gold e taupe, lava-louça em cobre e eletrodomésticos encastrados.'],
  'Varanda':['renders/pano/varanda_still.jpg','Uma só varanda contínua à volta da casa, com faixa de cobre e rede metálica.'],
  'WC serviço':['renders/pano/wc-servico_still.jpg','Lavatório preto canelado, cobre e papel de parede em relevo, com porta para a sala.','WC de serviço'],
  'Sala':['renders/sala_01_v2.jpg','Ripado de nogueira e janelas do chão ao teto, viradas a poente.'],
  'Jantar':['renders/sala_02_v2.jpg','Mesa branca sob a sanca oval iluminada, aberta para a sala.'],
- 'Cozinha':['renders/cozinha_01_v2.jpg','Pedra Patagonia na bancada, na mesa curva e no chão, com ligação aberta à sala.'],
  'Suite':['renders/suite_01_v4.jpg','Cabeceira junto ao papel de parede, com luz natural a poente.'],
  'Closet':['renders/suite_closet.jpg','Vidro fumado com perfis em cobre, aberto para o quarto.'],
  'WC suite':['renders/suite_02_v4.jpg','Parede em pedra verde, com acesso só pela suite.','Casa de banho da suite'],
  'Quarto 3':['renders/quarto3_01.jpg','Quarto virado a nascente, com varanda.'],
  'Casa de banho':['renders/wc_01.jpg','Lavatório em pedra com espelho redondo e torneiras em cobre.']};
 /* path-traced 360s: image, start u (0-1 across the panorama), start pitch. renders/pano/panos.json overrides these */
-const PANOS={'Jardim':['renders/pano/rooftop-jardim.jpg',0.57,-5.0],'Deck':['renders/pano/rooftop-deck.jpg',0.51,-3.0],'Varanda':['renders/pano/varanda.jpg',0.76,-5.0],'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Cozinha':['renders/pano/cozinha_v11.jpg',.86,-12],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
+/* labels inside a 360: text, x and y as fractions of the panorama */
+const PINS={'Cozinha':[['Arca',0.5539,0.4641],['Frigorífico',0.5687,0.5451],['Placa',0.6836,0.6374],['Exaustor',0.6885,0.5007],['Lava-louça',0.8133,0.6465],['Máquina da louça',0.7915,0.7644],['Forno',0.9059,0.6193],['Micro-ondas',0.9059,0.5121]]};
+const PANOS={'Cozinha':['renders/pano/cozinha_v12.jpg',0.545,-5.0],'Jardim':['renders/pano/rooftop-jardim.jpg',0.57,-5.0],'Deck':['renders/pano/rooftop-deck.jpg',0.51,-3.0],'Varanda':['renders/pano/varanda.jpg',0.76,-5.0],'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
 const SCENES={
  rua:{w:2560,h:1636,fx:.5,fy:.5,h1:'A chegada a casa',p:'A entrada do edifício, vista da rua.',pts:[]},
  building:{w:2560,h:1821,fx:innerWidth<760?.64:.42,fy:.3,h1:'Escolha o seu piso',p:'Os T3 já se podem visitar. Os T4, do lado esquerdo, chegam em breve.'},
@@ -235,7 +239,7 @@ function points(k){const L=$('#'+k+' .layer');$$('.dot',L).forEach(d=>d.remove()
  SCENES[k].pts.forEach((p,i)=>{const b=document.createElement('button');b.className='dot';b.style.left=p.x*100+'%';b.style.top=p.y*100+'%';b.style.transitionDelay=i*60+'ms';b.innerHTML='<i></i><div class="pv"></div><span></span>';b.lastChild.textContent=p.n;$('.pv',b).style.backgroundImage=`url(${thumb(p.c[0])})`;if(p.y<.36)b.classList.add('low');b.onclick=()=>{if(moved<6)openCard(k,i,b);};L.append(b);p.el=b;});}
 /* 360 viewer, loaded on first use */
 const pano=$('#pano'),PV={};
-async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.classList.remove('on');$('#look').hidden=true;PV.run=false;if(!def)return;
+async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.classList.remove('on');$('#look').hidden=true;PV.run=false;$('#pins').replaceChildren();PV.pins=[];if(!def)return;
  const T3=PV.T||(PV.T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'));
  if(!PV.r){PV.r=new T3.WebGLRenderer({canvas:pano,antialias:true});PV.r.setPixelRatio(Math.min(devicePixelRatio,2));PV.s=new T3.Scene();PV.c=new T3.PerspectiveCamera(72,16/9,.1,20);PV.m=new T3.Mesh(new T3.SphereGeometry(10,96,48).scale(-1,1,1),new T3.MeshBasicMaterial());PV.s.add(PV.m);}
  const t=await new T3.TextureLoader().loadAsync(def[0]);if(tk!==PV.tk)return t.dispose();
@@ -243,8 +247,11 @@ async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.c
  PV.lon=def[1]*360;PV.lat=def[2]||0;PV.auto=!matchMedia('(prefers-reduced-motion:reduce)').matches;PV.run=true;PV.last=performance.now();
  const w=pano.clientWidth,h=pano.clientHeight;PV.r.setSize(w,h,false);PV.c.aspect=w/h;PV.c.fov=w/h<1?85:68;PV.c.updateProjectionMatrix();
  const f=n=>{if(!PV.run||tk!==PV.tk)return;const dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;if(PV.auto)PV.lon+=dt*3.2;
-  const a=PV.lon*Math.PI/180,b=PV.lat*Math.PI/180;PV.c.lookAt(Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a));PV.r.render(PV.s,PV.c);requestAnimationFrame(f);};
- requestAnimationFrame(f);pano.classList.add('on');$('#look').hidden=false;$('#look').style.opacity=1;}
+  const a=PV.lon*Math.PI/180,b=PV.lat*Math.PI/180;PV.c.lookAt(Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a));PV.r.render(PV.s,PV.c);
+  for(const q of PV.pins){const w=q.v.clone().multiplyScalar(5).project(PV.c),ok=w.z<1&&Math.abs(w.x)<.94&&Math.abs(w.y)<.9;q.e.style.opacity=ok?1:0;q.e.style.transform=`translate(${(w.x+1)/2*pano.clientWidth}px,${(1-w.y)/2*pano.clientHeight}px) translate(-50%,-50%)`;}
+  requestAnimationFrame(f);};
+ requestAnimationFrame(f);PV.pins=(PINS[name]||[]).map(([t,x,y])=>{const e=document.createElement('span');e.textContent=t;$('#pins').append(e);const o=x*2*Math.PI,a=(.5-y)*Math.PI;return {e,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))};});
+ pano.classList.add('on');$('#look').hidden=false;$('#look').style.opacity=1;}
 {let d=null;pano.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};PV.auto=false;pano.setPointerCapture(e.pointerId);$('#look').style.opacity=0;});
  pano.addEventListener('pointermove',e=>{if(!d)return;const k=PV.c.fov/pano.clientHeight;PV.lon-=(e.clientX-d.x)*k;PV.lat=Math.max(-70,Math.min(70,PV.lat+(e.clientY-d.y)*k));d={x:e.clientX,y:e.clientY};});
  pano.addEventListener('pointerup',()=>d=null);pano.addEventListener('pointercancel',()=>d=null);}
@@ -252,7 +259,7 @@ function show(i){at=(i+list.length)%list.length;const p=list[at],c=p.c;im.style.
  im.alt=c[2]||p.n;$('#ct').textContent=c[2]||p.n;$('#card p').textContent=c[1];$('.ill').hidden=!c[3];$$('#strip button').forEach((b,j)=>{b.setAttribute('aria-current',j===at);if(j===at)b.scrollIntoView({block:'nearest',inline:'center'});});openPano(p.n).catch(()=>{});}
 function openCard(k,i,el){list=SCENES[k].pts;$('#strip').replaceChildren(...list.map((p,j)=>{const b=document.createElement('button');b.setAttribute('aria-label',p.n);b.style.backgroundImage=`url(${thumb(p.c[0])})`;b.onclick=()=>show(j);return b;}));lastDot=el;const r=el.getBoundingClientRect();fig.style.setProperty('--dx',r.left+r.width/2-innerWidth/2+'px');fig.style.setProperty('--dy',r.top+r.height/2-innerHeight/2+'px');
  fig.style.transition='none';fig.offsetWidth;fig.style.transition='';show(i);card.classList.add('on');document.body.classList.add('card');$('#x').focus({preventScroll:true});}
-function closeCard(){if(!card.classList.contains('on'))return;card.classList.remove('on');document.body.classList.remove('card');PV.run=false;PV.tk=(PV.tk||0)+1;pano.classList.remove('on');lastDot&&lastDot.focus({preventScroll:true});}
+function closeCard(){if(!card.classList.contains('on'))return;card.classList.remove('on');document.body.classList.remove('card');PV.run=false;PV.tk=(PV.tk||0)+1;pano.classList.remove('on');$('#pins').replaceChildren();lastDot&&lastDot.focus({preventScroll:true});}
 $('#x').onclick=closeCard;$('#pv').onclick=()=>show(at-1);$('#nx').onclick=()=>show(at+1);card.onclick=e=>{if(e.target===card)closeCard();};
 $('#card .im').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=e.currentTarget.getBoundingClientRect();im.style.transform=`translate(${(.5-(e.clientX-r.left)/r.width)*4}%,${(.5-(e.clientY-r.top)/r.height)*4}%)`;});
 addEventListener('keydown',e=>{const c=card.classList.contains('on');if(e.key==='Escape'){c?closeCard():go('building');}if(c&&e.key==='ArrowLeft')show(at-1);if(c&&e.key==='ArrowRight')show(at+1);

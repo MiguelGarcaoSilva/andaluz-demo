@@ -1,0 +1,38 @@
+{
+ "title": "Convívio",
+ "start_x": 0.255,
+ "start_y": 0.52,
+ "links": [
+  {
+   "to": "rooftop-deck",
+   "label": "Deck",
+   "x": 0.0958,
+   "y": 0.5026,
+   "dist_m": 20.5
+  },
+  {
+   "to": "rooftop-ginasio",
+   "label": "Ginásio",
+   "x": 0.5826,
+   "y": 0.5199,
+   "dist_m": 12.7
+  }
+ ],
+ "far_links": [
+  {
+   "to": "rooftop-piscina",
+   "label": "Piscina",
+   "x": 0.1054,
+   "y": 0.4969,
+   "dist_m": 27.3
+  },
+  {
+   "to": "rooftop-jardim",
+   "label": "Jardim",
+   "x": 0.588,
+   "y": 0.5087,
+   "dist_m": 29.2
+  }
+ ],
+ "note": "Interior ilustrativo"
+}
