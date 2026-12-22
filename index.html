@@ -194,7 +194,7 @@ html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .sh
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-/* Opening: an edited film of five shots, night to noon (intro_b.js). The interface waits for onReveal. ?intro replays it. */
+/* Opening: an edited film of five shots, night to noon (intro_b.js). The interface waits for onReveal. It plays whenever the address is opened; ?intro=0 leaves it out. */
 document.documentElement.classList.add('film');
 let lateGo;const late=new Promise(r=>lateGo=r);
 window.__film=playIntro({onIdle(){lateGo();},day:innerWidth<760?'renders/ext_aerea_dia_m.jpg':undefined,hold:/[?&]hold/.test(location.search),onReveal(){document.documentElement.classList.add('film-out');},onDone(){lateGo();document.documentElement.classList.remove('film');setTimeout(()=>document.documentElement.classList.remove('film-out'),1200);}});
