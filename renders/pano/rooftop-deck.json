@@ -1,0 +1,37 @@
+{
+ "title": "Deck",
+ "start_x": 0.522,
+ "start_y": 0.515,
+ "links": [
+  {
+   "to": "rooftop-piscina",
+   "label": "Piscina",
+   "x": 0.5395,
+   "y": 0.5172,
+   "dist_m": 6.7
+  },
+  {
+   "to": "rooftop-convivio",
+   "label": "Convívio",
+   "x": 0.0099,
+   "y": 0.5221,
+   "dist_m": 20.5
+  }
+ ],
+ "far_links": [
+  {
+   "to": "rooftop-ginasio",
+   "label": "Ginásio",
+   "x": 0.0048,
+   "y": 0.5137,
+   "dist_m": 33.2
+  },
+  {
+   "to": "rooftop-jardim",
+   "label": "Jardim",
+   "x": 0.0053,
+   "y": 0.5091,
+   "dist_m": 49.7
+  }
+ ]
+}
