@@ -133,29 +133,38 @@ window.volta = (() => {
     tools(); busy = false; flush();
   }
   /* Opening: the building turns from the rear and comes to rest on the official picture, which then takes over. */
-  const arc = () => Promise.all([load(HOME).ok, ...[...Array(HOME - 3).keys()].map(i => load(i + 4).ok)]);
+  let film = null;
+  const arc = () => Promise.all([load(HOME).ok, new Promise((ok, no) => {
+    film = document.createElement('video'); Object.assign(film, { muted: true, playsInline: true, preload: 'auto' }); film.setAttribute('playsinline', '');
+    film.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; film.oncanplaythrough = ok; film.onerror = no;
+    film.src = DIR + (small ? 'm/' : '') + 'aterrar.mp4'; film.load();
+  })]);
   async function land(reveal, alive) {
     const B = document.getElementById('building'), BL = B.querySelector('.layer'), T1 = 3000, T2 = 3000, TD = 2150, OV = .075;
     const io = (x, p) => { x = Math.min(1, Math.max(0, x)); return x < .5 ? Math.pow(2 * x, p) / 2 : 1 - Math.pow(2 - 2 * x, p) / 2; };
     const set = (el, v) => { el.style.transition = 'none'; el.classList.toggle('on', v); el.offsetWidth; el.style.transition = ''; };
-    place(); shown = -1; f = 4; draw(); set(sec, true); set(B, false); layer.style.transition = BL.style.transition = 'none';
-    const z = photo(), cx = innerWidth / 2, cy = innerHeight / 2, t0 = performance.now(); let shownB = false;
+    place(); shown = -1; f = HOME; draw(); if (film) { cv.after(film); try { await film.play(); } catch (e) { film.remove(); film = null; } }
+    window.__landing = true; set(sec, true); set(B, false); layer.style.transition = BL.style.transition = 'none';
+    const z = photo(), cx = innerWidth / 2, cy = innerHeight / 2, t0 = performance.now(); let shownB = false, t = 0, was = t0;
     BL.style.transformOrigin = (cx - st.building.ox) + 'px ' + (cy - st.building.oy) + 'px';
     // one continuous camera: it arrives a little too close, the picture takes over while it still moves, and it drifts back into place
     await new Promise(done => (function step(now) {
       if (alive && !alive() || shownB && (busy || cur !== 'building')) return done();
-      const t = Math.max(0, now - t0), u = t / T1, k = io((u - .30) / .70, 2.4), s0 = 1 + .05 * Math.min(1, u);
-      f = 4 + (HOME - 4) * io(.03 + u * .97, 1.9); draw();
+      // the clock follows the film: if the film has to wait, the camera waits with it
+      const vt = film && !film.ended ? film.currentTime * 1000 : T1; t = Math.max(t, Math.min(t + Math.min(50, now - was), vt >= T1 - 60 ? 1e9 : vt + 90)); was = now; const u = t / T1, k = io((u - .30) / .70, 2.4), s0 = 1 + .05 * Math.min(1, u);
       const g = 1 + OV * (t < TD ? 1 : .5 + .5 * Math.cos(Math.PI * Math.min(1, (t - TD) / (T1 + T2 - TD))));
       const goal = [cx - rest.x + (z[0] + rest.x - cx) * g, cy - rest.y + (z[1] + rest.y - cy) * g, z[2] * g], a = [(1 - s0) * rest.w / 2, (1 - s0) * rest.h / 2, s0];
       layer.style.transform = tf(a.map((v, i) => v + (goal[i] - v) * k));
       BL.style.transform = `scale(${g})`;
       if (u > .90 && !shownB) { shownB = true; B.classList.add('on'); reveal && reveal(); }
-      if (t > T1 + 1300 && sec.classList.contains('on')) set(sec, false);
+      if (t > T1 + 1300 && !on && sec.classList.contains('on')) set(sec, false);
       t < T1 + T2 ? requestAnimationFrame(step) : done();
     })(t0));
-    if (alive && !alive()) set(B, true);
-    set(sec, false); layer.style.transform = 'none'; layer.style.transition = ''; f = HOME; shown = -1;
+    window.__landing = false; if (alive && !alive()) set(B, true);
+    if (on) {                                            // the visitor already asked for the turning view: it owns the stage now
+      if (film) { film.remove(); film = null; } BL.style.transform = 'none'; BL.style.transition = ''; BL.style.transformOrigin = ''; shown = -1; floorsAt = -1; return;
+    }
+    set(sec, false); if (film) { film.remove(); film.removeAttribute('src'); film = null; } layer.style.transform = 'none'; layer.style.transition = ''; f = HOME; shown = -1;
     const mine = !busy && cur === 'building';           // a floor chosen during the drift: the page is already moving this layer
     if (mine) { BL.style.transform = 'none'; BL.offsetWidth; } BL.style.transition = ''; if (mine) BL.style.transformOrigin = '';
   }

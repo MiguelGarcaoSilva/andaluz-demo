@@ -22,14 +22,22 @@
     gl_FragColor=vec4(c,1.);
   }`;
 
-  async function bring(c) {
+  /* One scene at a time, one picture per pause, decoded off the main thread, and never while the opening's camera still moves. */
+  const pause = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 700 }) : setTimeout(r, 60));
+  const calm = async sec => { while (window.__landing && !sec.classList.contains('on')) await new Promise(r => setTimeout(r, 120)); await pause(); };
+  const pixels = async el => { const u = el.currentSrc || el.src; if (!u.startsWith('data:') && window.createImageBitmap) try { const b = await (await fetch(u)).blob(); return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) {} return el; };
+  let line = Promise.resolve();
+  const bring = c => { const sec = c.closest('.scene'); if (sec.classList.contains('on')) return one(c); return line = line.then(() => calm(sec)).then(() => c.isConnected && one(c)).catch(() => {}); };
+  async function one(c) {
     c.style.cssText = 'visibility:hidden;pointer-events:none';
     const sec = c.closest('.scene'), im = sec.querySelector('img'), ni = sec.querySelector('img.night'), gain = +(c.dataset.gain || 1);
     const gl = c.getContext('webgl', { antialias: false });
     if (!gl) return;
     const dm = new Image();
     dm.src = c.dataset.deep;
-    try { await Promise.all([im.decode(), dm.decode(), ni ? ni.decode() : 0]); } catch (e) { return; }
+    const ready = el => el.complete && el.naturalWidth ? 0 : new Promise((r, j) => { el.addEventListener('load', r, { once: true }); el.addEventListener('error', j, { once: true }); });
+    try { await Promise.all([ready(im), ready(dm), ni ? ready(ni) : 0]); } catch (e) { return; }
+    const pics = [await pixels(im), await pixels(dm), ni ? await pixels(ni) : null], still = !sec.classList.contains('on');
     c.width = Math.min(im.naturalWidth, innerWidth < 800 ? 1920 : c.dataset.gain ? 2880 : 2048);
     c.height = Math.round(c.width * im.naturalHeight / im.naturalWidth);
     const shader = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
@@ -44,8 +52,10 @@
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    [im, dm, ni].forEach((pic, i) => {
-      if (!pic) return;
+    for (let i = 0; i < 3; i++) {
+      const pic = pics[i];
+      if (!pic) continue;
+      if (still) await calm(sec);
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pic);
@@ -54,7 +64,8 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.uniform1i(gl.getUniformLocation(pr, 'abg'[i]), i);
-    });
+      pic.close && pic.close();
+    }
     const wr = (c.dataset.water || '2,2,2,2').split(',').map(Number);
     gl.uniform4f(gl.getUniformLocation(pr, 'wr'), wr[0], wr[1], wr[2], wr[3]);
     const uO = gl.getUniformLocation(pr, 'o'), uT = gl.getUniformLocation(pr, 't'), uN = gl.getUniformLocation(pr, 'nm');
