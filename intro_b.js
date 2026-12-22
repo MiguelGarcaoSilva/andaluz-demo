@@ -234,10 +234,11 @@ window.playIntro=function(opt){
   const bar=pt?0:Math.max(0,(1-ar/2.3)/2);gl.uniform1f(F.bars,i===4?bar*(1-sm(.02,.62,u)):bar);gl.uniform1f(F.fade,sm(0,.35,t));tri(null);};
 
  /* run */
- const ctl={skip,duration:CUT[5],cuts:CUT,stats:{},seek:t=>{fit();frame(t);gl.finish();},play:()=>{let t0=0,last=0,acc=0,n=0,bad=0,shot=0;const F=ctl.stats.frames=[];
+ const ctl={skip,duration:CUT[5],cuts:CUT,stats:{},seek:t=>{fit();frame(t);gl.finish();},play:()=>{let wasGap=false,t0=0,last=0,acc=0,n=0,bad=0,shot=0;const F=ctl.stats.frames=[];
    const loop=ts=>{if(over)return;raf=requestAnimationFrame(loop);if(!t0)t0=last=ts;const dt=ts-last;last=ts;
     let t=(ts-t0)/1000;if(dt>120){t0+=dt-17;t=(ts-t0)/1000;}                                   // a hiccup pauses the film, it never skips a shot
-    if(dt>0)F.push(dt);acc+=dt;n++;bad=dt>45?bad+1:0;let i=0;while(i<4&&t>=CUT[i+1])i++;
+    // one long gap = the window was covered or in the background: start counting afresh, do not lower the quality for it
+    const gap=dt>120&&!wasGap;wasGap=dt>120;if(gap)acc=n=bad=0;else{if(dt>0)F.push(dt);acc+=dt;n++;bad=dt>45?bad+1:0;}let i=0;while(i<4&&t>=CUT[i+1])i++;
     if((i!==shot&&n>12&&acc/n>21||bad>4)&&q>.4){q*=Math.max(.6,Math.min(.85,18/(acc/n)));acc=n=bad=0;}
     if(i>0&&!have[i]){t=CUT[i]-.001;t0=ts-t*1000;i--;ctl.wait=(ctl.wait||0)+dt;if(ctl.wait>9000){skip();return;}}
     else if(i===4&&act<3&&!opt.short){t=CUT[4]-.001;t0=ts-t*1000;if(act===0){if(clip.readyState>=3)second();else if((ctl.late=(ctl.late||0)+dt)>900){act=3;clip.remove();}}else if(act===1&&+clip.style.opacity===1)return;}
