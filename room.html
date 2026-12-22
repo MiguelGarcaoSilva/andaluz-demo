@@ -71,15 +71,18 @@ async function load(room){
  renderer.toneMappingExposure=Math.pow(2,meta.exposure||0);
  const lms=await Promise.all((meta.lightmaps||[]).map(l=>TL.loadAsync(BASE+l.file).then(t=>{t.flipY=false;t.channel=1;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;return t;})));
  if(meta.env){const e=await TL.loadAsync(BASE+meta.env);e.mapping=THREE.EquirectangularReflectionMapping;e.colorSpace=THREE.SRGBColorSpace;scene.environment=pmrem.fromEquirectangular(e).texture;}
+ // reflections per room: closed rooms must not mirror the living room or the sky
+ const envs={};await Promise.all(Object.entries(meta.envs||{}).map(([k,f])=>TL.loadAsync(BASE+f).then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;envs[k]=pmrem.fromEquirectangular(t).texture;t.dispose();}).catch(()=>{})));
  const g=await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(BASE+room+'.glb',e=>{const l=document.getElementById('load');if(l)l.textContent='A carregar '+Math.min(99,Math.round(e.loaded/(meta.bytes||e.total||e.loaded*1.3)*100))+'%';});
- g.scene.traverse(o=>{if(!o.isMesh)return;const lmg=extra(o,'lmg'),unlit=extra(o,'unlit');
+ g.scene.traverse(o=>{if(!o.isMesh)return;const lmg=extra(o,'lmg'),unlit=extra(o,'unlit'),env=envs[extra(o,'env')];
   const mats=Array.isArray(o.material)?o.material:[o.material];
   const out=mats.map(m=>{
-   if(!unlit&&lmg!==undefined){const k=m.uuid+'|'+lmg;if(!lmMats.has(k))lmMats.set(k,m.clone());m=lmMats.get(k);}
+   if(!unlit&&(lmg!==undefined||env)){const k=m.uuid+'|'+lmg+'|'+(env?env.uuid:'');if(!lmMats.has(k))lmMats.set(k,m.clone());m=lmMats.get(k);}
    if(unlit){return new THREE.MeshBasicMaterial({map:m.map||null,color:m.map?0xffffff:m.color,side:THREE.DoubleSide,fog:false});}
    if(m.map)m.map.anisotropy=8;
    if(lmg!==undefined&&lms[lmg]&&o.geometry.attributes.uv1){m.lightMap=lms[lmg];m.lightMapIntensity=meta.lightmaps[lmg].scale*Math.PI;m.envMapIntensity=1;}
    else{m.envMapIntensity=1;}
+   if(env)m.envMap=env;
    m.needsUpdate=true;return m;});
   o.material=Array.isArray(o.material)?out:out[0];
   if(o.geometry.boundingBox===null)o.geometry.computeBoundingBox();

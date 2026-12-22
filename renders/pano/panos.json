@@ -39,8 +39,8 @@
   "yaw": 94.5,
   "pitch": -5.2,
   "yaw_sense": "degrees from the image centre, positive = to the right (towards +Z)",
-  "exposure": 0.45,
+  "exposure": 0.5,
   "width": 6144,
-  "render_s": 451
+  "render_s": 791
  }
 ]
