@@ -35,6 +35,16 @@ body.card .layer{filter:blur(16px) brightness(.55)}
 }
  .dot.lf span{top:50%!important;left:auto;right:36px;transform:translateY(-50%)}.dot.rt span{top:50%!important;left:36px;transform:translateY(-50%)}
  .dot.dn span{top:auto!important;bottom:-4px;transform:translate(-50%,100%)}
+/* finishes, as printed in the brochure */
+#mapa{position:fixed;z-index:7;right:0;top:0;bottom:0;width:min(460px,100vw);background:#1d1914;box-shadow:-30px 0 90px rgba(0,0,0,.5);transform:translateX(105%);visibility:hidden;transition:transform .5s var(--ease),visibility 0s .5s;display:flex;flex-direction:column}
+#mapa.on{transform:none;visibility:visible;transition:transform .5s var(--ease)}
+#mapa .mh{display:flex;align-items:center;justify-content:space-between;padding:22px 22px 14px 28px}#mapa h2{margin:0;font-weight:300;font-size:28px;line-height:1.1}
+#mapa .mb{overflow-y:auto;padding:0 28px 60px;overscroll-behavior:contain}
+#mapa h3{margin:26px 0 4px;font-size:15px;font-weight:700;color:#e9b98f}
+#mapa dl{margin:0}#mapa .it{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}
+#mapa dt{font-weight:700;font-size:16px}#mapa dd{margin:0;grid-column:1;font-size:15px;line-height:1.45;opacity:.86}
+#mapa .it button{grid-column:2;grid-row:1/3;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:14px;white-space:nowrap}#mapa .it button:hover{background:rgba(255,255,255,.2)}
+#mapa .no{margin:22px 0 0;font-size:14px;line-height:1.5;opacity:.75}
 /* walk to the pool */
 #pool{position:fixed;z-index:4;pointer-events:none;transform-origin:0 0;opacity:0;object-fit:cover}
 body.pool header,body.pool #foot,body.pool .shade,body.pool .dot{opacity:0!important;pointer-events:none;transition:opacity .3s}
@@ -117,6 +127,7 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
 .ill{position:absolute;left:14px;top:14px;padding:7px 12px;border-radius:999px;background:rgba(22,19,15,.7);font-size:13px}
 [hidden]{display:none!important}
 @media (min-width:761px){#demoTag{left:50%!important;bottom:6px!important;transform:translateX(-50%);z-index:6!important}}
+@media (min-width:761px) and (max-width:1080px) and (min-height:481px){#foot{flex-direction:column;align-items:flex-start}#tools{max-width:100%}}
 @media (max-width:760px){
  header{left:14px;right:14px;top:12px;flex-wrap:wrap}.brand{font-size:17px}.brand small,header .pill{display:none}
  nav button{padding:0 14px;min-height:44px}.brand{min-height:44px;margin:-12px 0;display:flex;align-items:center}header{row-gap:10px}
@@ -125,7 +136,7 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
  #floors{left:14px;right:14px;top:auto;bottom:calc(32px + env(safe-area-inset-bottom));transform:none;flex-direction:row;overflow-x:auto;scrollbar-width:none}
  #floors button{min-width:0;flex:none;min-height:44px}
  body[data-s=building] #foot,body[data-s=volta] #foot{bottom:calc(106px + env(safe-area-inset-bottom))}
- #tools{justify-content:space-between;flex-wrap:wrap;border-radius:24px}body[data-s=topo] #say p{display:none}#above{flex:1 0 auto;justify-content:center;min-height:44px}#walk{flex:1 0 100%;justify-content:center;min-height:44px}
+ #tools{justify-content:space-between;flex-wrap:wrap;border-radius:24px}body[data-s=topo] #say p{display:none}#above{flex:1 0 auto;justify-content:center;min-height:44px}#walk,#mapaB{flex:1 0 0;justify-content:center;min-height:44px}#mapa{top:auto;width:100vw;height:78dvh;border-radius:20px 20px 0 0;transform:translateY(105%)}#mapa .mh{padding:16px 14px 10px 20px}#mapa .mb{padding:0 20px 60px}
  #card{padding:70px 12px 16px}#card .im{aspect-ratio:4/5}#card figure{width:100%}#card figcaption{padding:12px;gap:8px}
  .dot span{font-size:12px;padding:6px 9px}
 }
@@ -158,8 +169,9 @@ html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .sh
 <div id="foot">
  <div id="say"><h1></h1><p></p></div>
  <div id="spots" aria-label="Zonas do rooftop"></div>
- <div id="tools" hidden><label id="lf">Piso <select id="floorSel"></select></label><label id="lt" hidden>T3 <select id="tipoSel" aria-label="Que T3"><option value="ponta">da ponta</option><option value="meio">do meio</option></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><button id="above" class="tb" hidden>Ver de cima</button><a id="walk" class="tb" href="room.html?room=apt">Passear pela casa</a></div>
+ <div id="tools" hidden><label id="lf">Piso <select id="floorSel"></select></label><label id="lt" hidden>T3 <select id="tipoSel" aria-label="Que T3"><option value="ponta">da ponta</option><option value="meio">do meio</option></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><button id="above" class="tb" hidden>Ver de cima</button><button id="mapaB" class="tb" hidden>Acabamentos</button><a id="walk" class="tb" href="room.html?room=apt">Passear pela casa</a></div>
 </div>
+<aside id="mapa" role="dialog" aria-modal="true" aria-labelledby="mapaT"><div class="mh"><h2 id="mapaT">Mapa de acabamentos</h2><button class="round" id="mapaX" aria-label="Fechar">×</button></div><div class="mb"></div></aside>
 <div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><div id="pins"></div><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
 <script src="intro_b.js"></script>
 <script>
@@ -284,13 +296,33 @@ async function go(k,F,push=true){if(busy){queued=[k,F,push];return;}if(k===cur)r
  else{T(from,'scale(1.25)','50% 50%');await wait(300);$('#'+from).classList.remove('on');T(k,'none');$('#'+k).classList.add('on');}
  cur=k;document.body.dataset.s=k;copy(k);marks();if(push)history.pushState({k,floor},'','#'+k);
  await wait(1100);$('#'+k).classList.add('ready');tools();busy=false;flush();}
-function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=!f;$('#lt').hidden=!f||!hasMeio;$('#sun').hidden=!(t||f&&hasNight);if(r)poolLoad();$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
+function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=$('#mapaB').hidden=!f;if(!f)mapa.classList.remove('on');$('#lt').hidden=!f||!hasMeio;$('#sun').hidden=!(t||f&&hasNight);if(r)poolLoad();$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
 let hasNight=false;
 function sunTo(v){document.body.style.setProperty('--n',v);for(const id of ['#flat','#topo']){$(id+' .night').style.opacity=v;$(id+' canvas').dataset.night=v;}}
 $('#above').onclick=()=>go({roof:'topo',topo:'roof',building:'volta',volta:'building'}[cur]);
 function marks(){$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===({topo:'roof',volta:'building'}[cur]||cur)));}
 $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));$('#home').onclick=()=>go('building');
 addEventListener('popstate',e=>{const s=e.state||{k:'building'};if(card.classList.contains('on')){closeCard();if(s.k===cur)return;}if(s.k===cur&&!busy)return;if(s.floor){floor=s.floor;keep();$('#floorSel').value=floor;}go(s.k,null,false);});
+/* ── finishes: text of the brochure page, with the room where each one can be seen ── */
+const MAPA=[['Interiores',[
+ ['Portas','Porta de segurança na entrada, com 2,10 m de altura. Portas interiores de abrir e de correr, em branco mate.','Quarto 2'],
+ ['Pavimento','Flutuante em carvalho.','Sala'],['Rodapés','Embutidos, de 7 cm.','Quarto 3'],['Paredes','Pintura em branco quente.','Jantar'],
+ ['Tetos','Com sancas para cortinados e detalhes curvos.','Jantar'],['Roupeiros','Portas de batente em branco, interior em melamina de linho.','Quarto 2']]],
+['Cozinha',[
+ ['Bancada e parede','Cerâmico tipo Patagónia entre os móveis.','Cozinha'],['Móveis','Inferiores lacados em taupe, superiores em rose gold com LED embutido, interiores em antracite.','Cozinha'],
+ ['Lava-louça e misturadora','Em cobre.','Cozinha'],['Eletrodomésticos Miele','Forno, micro-ondas, máquina da louça, frigorífico, arca vertical, placa de indução e exaustor, encastrados. Máquinas de lavar e de secar roupa de livre instalação.','Cozinha']]],
+['Conforto e segurança',[
+ ['Estores','Blackouts elétricos interiores.'],['Janelas','Caixilharia em alumínio, vidro com isolamento térmico e acústico e controlo solar.','Varanda'],
+ ['Climatização','Ar condicionado por conduta.'],['Ventilação','VMC de duplo fluxo com recuperação de calor.'],['Águas quentes','Bomba de calor.'],['Aspiração central','Aspiração central completa de sólidos.'],
+ ['Iluminação','Projetores e fitas LED no interior, iluminação completa no exterior. Dos candeeiros suspensos ficam só os pontos de luz.','Sala'],
+ ['Som ambiente','Sistema centralizado, rádio FM com bluetooth em todas as divisões.'],['Alarme','Na porta e no hall de entrada, com ligação ao telemóvel.'],['Vídeo porteiro','A cores.']]],
+['Edifício',[
+ ['Rooftop','Espaço de lazer, fitness e piscina.','#roof'],['Parque infantil','De utilização pública.'],['Eficiência energética','Painéis fotovoltaicos, tomada de carregamento por fração em cada box e pré-classificação energética A.']]]];
+const mapa=$('#mapa');
+$('#mapa .mb').innerHTML=MAPA.map(([h,L])=>`<h3>${h}</h3><dl>${L.map(([t,d,r])=>`<div class="it"><dt>${t}</dt><dd>${d}</dd>${r?`<button data-r="${r}" aria-label="Ver ${t.toLowerCase()}">Ver</button>`:''}</div>`).join('')}</dl>`).join('')+'<p class="no">Texto do mapa de acabamentos da brochura. Os candeeiros suspensos, os móveis soltos e a decoração que se veem nas imagens são ilustrativos.</p>';
+function mapaOn(v){mapa.classList.toggle('on',v);if(v)$('#mapaX').focus({preventScroll:true});else $('#mapaB').focus({preventScroll:true});}
+$('#mapaB').onclick=()=>mapaOn(!mapa.classList.contains('on'));$('#mapaX').onclick=()=>mapaOn(false);
+mapa.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;mapaOn(false);const r=b.dataset.r;if(r==='#roof')return void go('roof');const i=SCENES.flat.pts.findIndex(p=>p.n===r);if(i>=0)openCard('flat',i,SCENES.flat.pts[i].el);});
 /* ── points and the room card ── */
 const thumb=u=>u.includes('/pano/')?u.replace('/pano/','/mini/pano-').replace('_still',''):u.replace('renders/','renders/mini/');
 const card=$('#card'),fig=$('#card figure'),im=$('#card .im img');let list=[],at=0,lastDot=null;
@@ -334,7 +366,7 @@ const leave=()=>{if(history.state?.card)history.back();else closeCard();};
 function closeCard(){if(!card.classList.contains('on'))return;card.classList.remove('on');document.body.classList.remove('card');PV.run=false;PV.tk=(PV.tk||0)+1;pano.classList.remove('on');$('#pins').replaceChildren();lastDot&&lastDot.focus({preventScroll:true});}
 $('#x').onclick=leave;$('#pv').onclick=()=>show(at-1);$('#nx').onclick=()=>show(at+1);card.onclick=e=>{if(e.target===card)leave();};
 $('#card .im').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=e.currentTarget.getBoundingClientRect();im.style.transform=`translate(${(.5-(e.clientX-r.left)/r.width)*4}%,${(.5-(e.clientY-r.top)/r.height)*4}%)`;});
-addEventListener('keydown',e=>{const c=card.classList.contains('on');if(e.key==='Escape'){c?leave():go('building');}if(c&&e.key==='ArrowLeft')show(at-1);if(c&&e.key==='ArrowRight')show(at+1);
+addEventListener('keydown',e=>{const c=card.classList.contains('on');if(e.key==='Escape'){if(mapa.classList.contains('on')){mapaOn(false);return;}c?leave():go('building');}if(c&&e.key==='ArrowLeft')show(at-1);if(c&&e.key==='ArrowRight')show(at+1);
  if(c&&e.key==='Tab'){const f=[$('#x'),...$$('#pins button').filter(e=>e.style.visibility==='visible'),$('#pv'),$('#nx'),...$$('#strip button')],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?f.length-1:1))%f.length].focus();}});
 $('#sun input').oninput=e=>sunTo(e.target.value/100);
 /* ── start: final top view if it exists, otherwise the provisional one ── */
