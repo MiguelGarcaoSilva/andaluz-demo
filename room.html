@@ -101,7 +101,7 @@ async function load(room){
  buildChips();if(Q.get('top')==='1')startTop(true);
  window.__room={scene,camera,renderer,meta,go,startTop,enterAt};}
 let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
- if(meta.rooms){const r=meta.rooms.find(r=>P.x>=Math.min(r.rect[0],r.rect[2])&&P.x<=Math.max(r.rect[0],r.rect[2])&&P.z>=Math.min(r.rect[1],r.rect[3])&&P.z<=Math.max(r.rect[1],r.rect[3]));
+ if(meta.rooms){const r=meta.rooms.find(r=>(r.rects||[r.rect]).some(q=>P.x>=Math.min(q[0],q[2])&&P.x<=Math.max(q[0],q[2])&&P.z>=Math.min(q[1],q[3])&&P.z<=Math.max(q[1],q[3])));
   const n=r?r.name:lastRoom;if(n!==lastRoom){lastRoom=n;const w=document.getElementById('where');w.style.opacity=0;setTimeout(()=>{w.textContent=n;w.style.opacity=1;},250);}}
  const m=document.getElementById('mini');if(m&&meta.plan){const P2=meta.plan,W=m.clientWidth,H=m.clientHeight;
   const x=(P.x-P2.x0)/(P2.x1-P2.x0)*W,y=(P.z-P2.z0)/(P2.z1-P2.z0)*H;
