@@ -16,9 +16,40 @@ window.volta = (() => {
     im.ok = im.decode().then(() => { im.ready = true; shown = -1; }).catch(() => {});
     return im;
   })());
+  /* Fine steps: volta.h264 holds SUB views per rendered frame in short independent groups, stored outwards from HOME.
+     Only the groups around the current view are kept decoded, so turning costs little memory and no long decodes. */
+  let SUB = 1, dir = 1, fine = null, asked = false;
+  async function fineLoad() {
+    if (asked || !window.VideoDecoder || !window.createImageBitmap) return; asked = true;
+    try {
+      const base = DIR + (small ? 'm/' : ''), ix = await (await fetch(base + 'volta_h264.json')).json(), cfg = { codec: ix.codec, codedWidth: ix.w, codedHeight: ix.h, optimizeForLatency: true };
+      if (!(await VideoDecoder.isConfigSupported(cfg)).supported) return;
+      const G = ix.gop, F = fine = { G, ix, data: new Map(), got: new Map(), queue: [], work: false, at: 0, cfg };
+      F.open = () => { F.dec = new VideoDecoder({ output: async v => { const i = Math.round(v.timestamp / 1000), g = Math.floor(i / G); try { const b = await createImageBitmap(v); const o = F.got.get(g); if (o) { o[i - g * G] = b; if (Math.abs(i - f * SUB) < G) shown = -1; } else b.close(); } finally { v.close(); } }, error: () => { F.bad = (F.bad || 0) + 1; F.got.clear(); F.dec = null; } }); F.dec.configure(cfg); };
+      F.want = async g => {
+        if (g < 0 || !F.data.has(g) || F.got.has(g) || F.bad > 3) return;
+        F.got.set(g, []); const c = F.data.get(g); if (!F.dec || F.dec.state !== 'configured') F.open();
+        let o = 0; c.sizes.forEach((n, k) => { F.dec.decode(new EncodedVideoChunk({ type: k ? 'delta' : 'key', timestamp: (g * G + k) * 1000, data: c.bytes.subarray(o, o + n) })); o += n; });
+        F.dec.flush().catch(() => {});
+      };
+      F.round = () => {                                        // keep the groups in front of the movement ready, let distant ones go
+        const g = Math.floor(f * ix.sub / G); for (const k of [g, g + dir, g - dir, g + 2 * dir, g + 3 * dir]) F.want(k);
+        if (F.got.size > 9) for (const [k, o] of F.got) if (Math.abs(k - g) > 5) { o.forEach(b => b && b.close()); F.got.delete(k); }
+      };
+      const rd = (await fetch(base + 'volta.h264')).body.getReader(); let buf = new Uint8Array(0), n = 0;
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        const b = new Uint8Array(buf.length + value.length); b.set(buf); b.set(value, buf.length); buf = b;
+        while (n < ix.gops.length) { const q = ix.gops[n], len = q.sizes.reduce((a, v) => a + v, 0); if (buf.length < len) break; F.data.set(q.g, { sizes: q.sizes, bytes: buf.slice(0, len) }); buf = buf.slice(len); n++; }
+        if (SUB === 1 && F.data.size > 3) { SUB = ix.sub; F.round(); }
+      }
+    } catch (e) { fine = null; SUB = 1; shown = -1; }
+  }
+  const fineAt = i => { const o = fine && fine.got.get(Math.floor(i / fine.G)); return o && o[i % fine.G]; };
   async function preload() {
     if (!floors) fetch(DIR + 'volta_pisos3.json').then(r => r.json()).then(d => { floors = d; floorsAt = -1; }).catch(() => {});
     await load(HOME).ok;
+    if (window.VideoDecoder && !(fine === null && asked)) { fineLoad(); await new Promise(r => { let n = 0; const iv = setInterval(() => { if (SUB > 1 || ++n > 40 || asked && !fine && n > 8) { clearInterval(iv); r(); } }, 100); }); if (SUB > 1) return; }
     const order = [...Array(N).keys()].sort((a, b) => Math.abs(a - HOME) - Math.abs(b - HOME));
     for (let i = 0; i < N; i += 6) await Promise.all(order.slice(i, i + 6).map(k => load(k).ok));
   }
@@ -36,10 +67,15 @@ window.volta = (() => {
   const pose = (v, ms) => { layer.style.transition = ms ? `transform ${ms}ms cubic-bezier(.6,0,.2,1)` : 'none'; layer.style.transform = v; layer.offsetWidth; };
 
   function draw() {
-    const i = Math.round(f);
+    const j = Math.round(f * SUB), i = j / SUB;
+    if (fine && SUB > 1) fine.round();
     if (i === shown) return;
-    let im = null;
-    for (let d = 0; d < N && !im; d++) for (const k of [i - d, i + d]) if (!im && imgs[k] && imgs[k].ready) im = imgs[k];
+    if (SUB > 1) {
+      let b = null, d = 0; for (; d < 14 && !b; d++) b = fineAt(j - d) || fineAt(j + d);
+      if (b) { g.drawImage(b, 0, 0, cv.width, cv.height); if (d === 1) shown = i; still = 0; if (svg.firstChild) svg.replaceChildren(); document.getElementById('tag').style.opacity = 0; return; }
+    }
+    let im = null; const i0 = Math.round(i);
+    for (let d = 0; d < N && !im; d++) for (const k of [i0 - d, i0 + d]) if (!im && imgs[k] && imgs[k].ready) im = imgs[k];
     if (!im) return;
     g.drawImage(im, 0, 0, cv.width, cv.height);
     shown = i; still = 0;
@@ -64,7 +100,7 @@ window.volta = (() => {
         // floors are thin on a phone: the first tap shows which one, the second goes in
         if (e.pointerType === 'touch' && !soon && armed !== n) { armed = n; mark(p); say(F.f > 0 && F.f < 8 ? F.n + ', T3 ' + (kind === 'ponta' ? 'da ponta' : 'do meio') : F.n, 'Toque outra vez para entrar.'); return; }
         armed = null;
-        if (soon) { mark(p); say(F.n + ', T4', 'Os T4 ficam deste lado do edifício e vão estar disponíveis em breve. Os T3 já se podem visitar.'); } else choose(F, kind);
+        if (soon) { mark(p); say(F.n + ', bloco dos T4', 'Os T4 ficam deste lado do edifício. Este bloco vai estar disponível em breve. Do lado direito já pode visitar os T3.'); } else choose(F, kind);
       });
       svg.append(p);
     }
@@ -74,29 +110,39 @@ window.volta = (() => {
     FL.forEach(F => F.els[1].classList.toggle('hov', !!p && !p.soon && p.F === F));
     const t = document.getElementById('tag');
     if (!p || drag) { t.style.opacity = 0; return; }
-    t.textContent = p.F.n + ' · ' + (p.soon ? 'T4, disponível em breve' : p.kind ? 'T3 ' + (p.kind === 'ponta' ? 'da ponta' : 'do meio') : p.F.t);
+    t.textContent = p.F.n + ' · ' + (p.soon ? 'bloco dos T4, em breve' : p.kind ? 'T3 ' + (p.kind === 'ponta' ? 'da ponta' : 'do meio') : p.F.t);
     t.style.left = Math.max(120, Math.min(innerWidth - 120, rest.x + p.at[0] * rest.w)) + 'px';
     t.style.top = Math.max(document.querySelector('nav').getBoundingClientRect().bottom + 48, rest.y + p.at[1] * rest.h) + 'px';
     t.style.opacity = 1;
   }
   const hover = F => mark(F ? [...svg.children].find(p => p.F === F && !p.soon) : null);
 
+  // upright phones: the rear with street and playground is wider than the front, so the view steps back a little there
+  function stepBack() {
+    if (busy || innerWidth / innerHeight > 1.2) return;
+    const u = Math.min(1, Math.max(0, (44 - f) / 16)), k = 1 - .235 * u * u * (3 - 2 * u);
+    layer.style.transition = 'none'; layer.style.transform = k > .999 ? 'none' : tf([(1 - k) * rest.w / 2, (1 - k) * rest.h * .5, k]);
+  }
   function tick(now) {
     if (!on) return;
     requestAnimationFrame(tick);
     const dt = Math.min(50, now - last); last = now;
-    if (target !== null) { f += (target - f) * (1 - Math.exp(-dt / 420)); if (Math.abs(target - f) < .3) { f = target; target = null; } }
-    else if (!drag && Math.abs(vel) > .0008) { f += vel * dt; vel *= Math.exp(-dt / 330); }
+    const f0 = f;
+    if (target !== null) { f += (target - f) * (1 - Math.exp(-dt / (Math.abs(target - f) < 1.5 ? 190 : 420))); if (Math.abs(target - f) < (SUB > 1 ? .04 : .3)) { f = target; target = null; } }
+    else if (drag) f += (drag.g - f) * (1 - Math.exp(-dt / 38));                       // follows the hand, without its tremble
+    else if (Math.abs(vel) > .0012) { f += vel * dt; vel *= Math.exp(-dt / 520); }     // runs out softly
+    else if (f !== Math.round(f)) { vel = 0; const r = Math.round(f); f += (r - f) * (1 - Math.exp(-dt / 170)); if (Math.abs(r - f) < .02) f = r; }   // comes to rest on a view whose floors are known
+    if (Math.abs(f - f0) > .001) dir = f > f0 ? 1 : -1;
     if (f < 0 || f > N - 1) { f = Math.max(0, Math.min(N - 1, f)); vel = 0; }
-    draw();
+    draw(); stepBack();
     if ((still += dt) > 140 && floorsAt !== shown && !drag) areas();
     else if (svg.firstChild === null && floorsAt === shown && still > 140 && floors) areas();
   }
-  sec.addEventListener('pointerdown', e => { if (cur !== 'volta' || busy) return; drag = { x: e.clientX, f, t: performance.now() }; vel = 0; target = null; });
+  sec.addEventListener('pointerdown', e => { if (cur !== 'volta' || busy) return; drag = { x: e.clientX, f, g: f, t: performance.now() }; vel = 0; target = null; });
   addEventListener('pointermove', e => {
     if (!drag) return;
     const perFrame = Math.max(7, innerWidth / 95), nf = drag.f - (e.clientX - drag.x) / perFrame, t = performance.now();
-    vel = vel * .6 + .4 * (nf - f) / Math.max(8, t - drag.t); drag.t = t; f = nf;
+    vel = vel * .6 + .4 * (nf - drag.g) / Math.max(8, t - drag.t); drag.t = t; drag.g = Math.max(-.4, Math.min(N - .6, nf));
   });
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (drag && performance.now() - drag.t > 90) vel = 0; drag = null; });
   addEventListener('keydown', e => { if (cur !== 'volta' || busy) return; const d = e.key === 'ArrowLeft' ? 4 : e.key === 'ArrowRight' ? -4 : 0; if (d) { target = Math.max(0, Math.min(N - 1, (target ?? Math.round(f)) + d)); e.preventDefault(); } });
