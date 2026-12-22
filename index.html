@@ -129,6 +129,11 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
 #pins{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #pins span{position:absolute;left:0;top:0;padding:5px 10px;border-radius:999px;background:rgba(22,19,15,.66);font-size:12.5px;white-space:nowrap;will-change:transform;transition:opacity .3s}
 #pins button{position:absolute;left:0;top:0;min-height:44px;padding:0 18px 0 14px;border-radius:999px;background:var(--ink);color:#231c14;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:auto;will-change:transform;transition:opacity .3s}
+#pins .foco{position:absolute;left:0;top:0;width:52px;height:52px;transition:opacity .4s;will-change:transform}
+#pins .foco i{position:absolute;inset:12px;border-radius:50%;background:rgba(255,250,243,.95);box-shadow:0 0 0 5px rgba(196,98,45,.95),0 4px 18px rgba(0,0,0,.45)}#pins .foco i::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid #fffaf3;animation:foco 2.2s ease-out infinite}
+@keyframes foco{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(2.1);opacity:0}}@media (prefers-reduced-motion:reduce){#pins .foco i::after{animation:none}}
+#pins .foco b{position:absolute;left:50%;top:58px;transform:translateX(-50%);padding:7px 13px;border-radius:999px;background:var(--ink);color:#231c14;font-size:14px;white-space:nowrap}
+#toMapa{min-height:44px;margin-top:8px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700;font-size:14px}#toMapa[hidden]{display:none}
 #pins button::before{content:'';display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:50%;background:var(--cu)}
 #look{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(22,19,15,.7);font-size:13px;pointer-events:none;transition:opacity .5s;white-space:nowrap}
 .tb{min-height:36px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.14);font-weight:700;color:inherit;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
@@ -184,7 +189,7 @@ html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .sh
  <div id="tools" hidden><label id="lf">Piso <select id="floorSel"></select></label><label id="lt" hidden>T3 <select id="tipoSel" aria-label="Que T3"><option value="ponta">da ponta</option><option value="meio">do meio</option></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><button id="above" class="tb" hidden>Ver de cima</button><button id="mapaB" class="tb" hidden>Acabamentos</button><button id="capaB" class="tb" hidden>Tirar a cobertura</button><a id="walk" class="tb" href="room.html?room=apt">Passear pela casa</a></div>
 </div>
 <aside id="mapa" role="dialog" aria-modal="true" aria-labelledby="mapaT"><div class="mh"><h2 id="mapaT">Mapa de acabamentos</h2><button class="round" id="mapaX" aria-label="Fechar">×</button></div><div class="mb"></div></aside>
-<div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><div id="pins"></div><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><div id="pins"></div><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p><button id="toMapa" hidden>← Acabamentos</button></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
 <script src="intro_b.js"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -322,25 +327,33 @@ function marks(){$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dat
 $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));$('#home').onclick=()=>go('building');
 addEventListener('popstate',e=>{const s=e.state||{k:'building'};if(card.classList.contains('on')){closeCard();if(s.k===cur)return;}if(s.k===cur&&!busy)return;if(s.floor){floor=s.floor;keep();$('#floorSel').value=floor;}go(s.k,null,false);});
 /* ── finishes: text of the brochure page, with the room where each one can be seen ── */
+/* [name, text of the brochure, room, u, v of the spot in that room's 360] ; no room = nothing to see in the pictures */
 const MAPA=[['Interiores',[
- ['Portas','Porta de segurança na entrada, com 2,10 m de altura. Portas interiores de abrir e de correr, em branco mate.','Quarto 2'],
- ['Pavimento','Flutuante em carvalho.','Sala'],['Rodapés','Embutidos, de 7 cm.','Quarto 3'],['Paredes','Pintura em branco quente.','Jantar'],
- ['Tetos','Com sancas para cortinados e detalhes curvos.','Jantar'],['Roupeiros','Portas de batente em branco, interior em melamina de linho.','Quarto 2']]],
+ ['Portas','Porta de segurança na entrada, com 2,10 m de altura. Portas interiores de abrir e de correr, em branco mate.','Quarto 2',.835,.56],
+ ['Pavimento','Flutuante em carvalho.','Sala',.93,.69],['Rodapés','Embutidos, de 7 cm.','Quarto 3',.27,.752],['Paredes','Pintura em branco quente.','Jantar',.235,.47],
+ ['Tetos','Com sancas para cortinados e detalhes curvos.','Jantar',.615,.345],['Roupeiros','Portas de batente em branco, interior em melamina de linho.','Quarto 2',.163,.5]]],
 ['Cozinha',[
- ['Bancada e parede','Cerâmico tipo Patagónia entre os móveis.','Cozinha'],['Móveis','Inferiores lacados em taupe, superiores em rose gold com LED embutido, interiores em antracite.','Cozinha'],
- ['Lava-louça e misturadora','Em cobre.','Cozinha'],['Eletrodomésticos Miele','Forno, micro-ondas, máquina da louça, frigorífico, arca vertical, placa de indução e exaustor, encastrados. Máquinas de lavar e de secar roupa de livre instalação.','Cozinha']]],
-['Conforto e segurança',[
- ['Estores','Blackouts elétricos interiores.'],['Janelas','Caixilharia em alumínio, vidro com isolamento térmico e acústico e controlo solar.','Varanda'],
- ['Climatização','Ar condicionado por conduta.'],['Ventilação','VMC de duplo fluxo com recuperação de calor.'],['Águas quentes','Bomba de calor.'],['Aspiração central','Aspiração central completa de sólidos.'],
- ['Iluminação','Projetores e fitas LED no interior, iluminação completa no exterior. Dos candeeiros suspensos ficam só os pontos de luz.','Sala'],
- ['Som ambiente','Sistema centralizado, rádio FM com bluetooth em todas as divisões.'],['Alarme','Na porta e no hall de entrada, com ligação ao telemóvel.'],['Vídeo porteiro','A cores.']]],
+ ['Bancada e parede','Cerâmico tipo Patagónia entre os móveis.','Cozinha',.742,.55],['Móveis','Inferiores lacados em taupe, superiores em rose gold com LED embutido, interiores em antracite.','Cozinha',.735,.4],
+ ['Lava-louça e misturadora','Em cobre.','Cozinha',.813,.615],['Eletrodomésticos Miele','Forno, micro-ondas, máquina da louça, frigorífico, arca vertical, placa de indução e exaustor, encastrados. Máquinas de lavar e de secar roupa de livre instalação.','Cozinha',.905,.56]]],
+['Janelas e luz',[
+ ['Janelas','Caixilharia em alumínio, vidro com isolamento térmico e acústico e controlo solar.','Varanda',.49,.45],
+ ['Iluminação','Projetores e fitas LED no interior, iluminação completa no exterior. Dos candeeiros suspensos ficam só os pontos de luz.','Cozinha',.575,.295]]],
 ['Edifício',[
- ['Rooftop','Espaço de lazer, fitness e piscina.','#roof'],['Parque infantil','De utilização pública.'],['Eficiência energética','Painéis fotovoltaicos, tomada de carregamento por fração em cada box e pré-classificação energética A.']]]];
+ ['Rooftop','Espaço de lazer, fitness e piscina.','#roof'],['Parque infantil','De utilização pública.','#parque']]],
+['Incluído, mas sem imagem',[
+ ['Estores','Blackouts elétricos interiores.'],['Climatização','Ar condicionado por conduta.'],['Ventilação','VMC de duplo fluxo com recuperação de calor.'],['Águas quentes','Bomba de calor.'],['Aspiração central','Aspiração central completa de sólidos.'],
+ ['Som ambiente','Sistema centralizado, rádio FM com bluetooth em todas as divisões.'],['Alarme','Na porta e no hall de entrada, com ligação ao telemóvel.'],['Vídeo porteiro','A cores.'],['Eficiência energética','Painéis fotovoltaicos, tomada de carregamento por fração em cada box e pré-classificação energética A.']]]];
+const ONDE={'Sala':'na sala','Jantar':'no jantar','Cozinha':'na cozinha','Quarto 2':'no quarto 2','Quarto 3':'no quarto 3','Varanda':'na varanda','#roof':'o rooftop','#parque':'o parque'};
+let FOCO=null;
 const mapa=$('#mapa');
-$('#mapa .mb').innerHTML=MAPA.map(([h,L])=>`<h3>${h}</h3><dl>${L.map(([t,d,r])=>`<div class="it"><dt>${t}</dt><dd>${d}</dd>${r?`<button data-r="${r}" aria-label="Ver ${t.toLowerCase()}">Ver</button>`:''}</div>`).join('')}</dl>`).join('')+'<p class="no">Texto do mapa de acabamentos da brochura. Os candeeiros suspensos, os móveis soltos e a decoração que se veem nas imagens são ilustrativos.</p>';
+$('#mapa .mb').innerHTML=MAPA.map(([h,L],a)=>`<h3>${h}</h3><dl>${L.map(([t,d,r],b)=>`<div class="it"><dt>${t}</dt><dd>${d}</dd>${r?`<button data-k="${a},${b}" aria-label="Ver ${t.toLowerCase()} ${ONDE[r]}">Ver ${ONDE[r]}</button>`:''}</div>`).join('')}</dl>`).join('')+'<p class="no">Texto do mapa de acabamentos da brochura. Os candeeiros suspensos, os móveis soltos e a decoração que se veem nas imagens são ilustrativos.</p>';
 function mapaOn(v){mapa.classList.toggle('on',v);if(v)$('#mapaX').focus({preventScroll:true});else $('#mapaB').focus({preventScroll:true});}
 $('#mapaB').onclick=()=>mapaOn(!mapa.classList.contains('on'));$('#mapaX').onclick=()=>mapaOn(false);
-mapa.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;mapaOn(false);const r=b.dataset.r;if(r==='#roof')return void go('roof');const i=SCENES.flat.pts.findIndex(p=>p.n===r);if(i>=0)openCard('flat',i,SCENES.flat.pts[i].el);});
+mapa.addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(!b)return;const [x,y]=b.dataset.k.split(','),[t,d,r,u,v]=MAPA[x][1][y];mapaOn(false);
+ if(r==='#roof')return void go('roof');
+ if(r==='#parque'){await go('volta');if(cur==='volta'){volta.turn(24);say(t,'De utilização pública, junto às traseiras do edifício.');}return;}
+ const i=SCENES.flat.pts.findIndex(p=>p.n===r);if(i>=0){FOCO={t,d,r,u,v};openCard('flat',i,SCENES.flat.pts[i].el);}});
+$('#toMapa').onclick=()=>{leave();setTimeout(()=>mapaOn(true),260);};
 /* ── points and the room card ── */
 const thumb=u=>u.includes('/pano/')?u.replace('/pano/','/mini/pano-').replace('_still',''):u.replace('renders/','renders/mini/');
 const card=$('#card'),fig=$('#card figure'),im=$('#card .im img');let list=[],at=0,lastDot=null;
@@ -410,18 +423,20 @@ async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.c
  const w=pano.clientWidth,h=pano.clientHeight;PV.r.setSize(w,h,false);PV.c.aspect=w/h;PV.c.fov=w/h<1?85:68;PV.c.updateProjectionMatrix();
  PV.ease=null;PV.c.position.set(0,0,0);if(PV.m2)PV.m2.visible=false;panoRun(name,tk);}
 function panoRun(name,tk){const T3=PV.T;PV.run=true;lifeOn(name,tk);PV.at=list.findIndex(p=>p.n===name);
- const f=n=>{if(!PV.run||tk!==PV.tk)return;const dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;if(PV.auto)PV.lon+=dt*3.2;LV.t.value+=dt;LV.o.value+=((LV.want||0)-LV.o.value)*Math.min(1,dt*1.6);
+ const f=n=>{if(!PV.run||tk!==PV.tk)return;const dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;if(PV.auto)PV.lon+=dt*3.2;LV.t.value+=dt;if(PV.zoom&&Math.abs(PV.c.fov-PV.zoom)>.05){PV.c.fov+=(PV.zoom-PV.c.fov)*(1-Math.exp(-dt*1.5));PV.c.updateProjectionMatrix();}LV.o.value+=((LV.want||0)-LV.o.value)*Math.min(1,dt*1.6);
   if(PV.ease){const q=PV.ease,k=(1-Math.exp(-dt*2.1))*Math.min(1,(n-q[2])/700);PV.lon+=(q[0]-PV.lon)*k;PV.lat+=(q[1]-PV.lat)*k;if(Math.abs(q[0]-PV.lon)<.4)PV.ease=null;}
   const a=PV.lon*Math.PI/180,b=PV.lat*Math.PI/180;PV.c.lookAt(Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a));PV.r.render(PV.s,PV.c);
   const put=[];for(const q of PV.pins){const w=q.v.clone().multiplyScalar(5).project(PV.c),ok=w.z<1&&Math.abs(w.x)<.94&&Math.abs(w.y)<.9;q.e.style.opacity=ok?1:0;q.e.style.visibility=ok?'visible':'hidden';const X=(w.x+1)/2*pano.clientWidth;let Y=(1-w.y)/2*pano.clientHeight;if(ok){q.w=q.w||q.e.offsetWidth;for(let i=0;i<6;i++){const o=put.find(o=>Math.abs(o[0]-X)<(o[2]+q.w)/2+4&&Math.abs(o[1]-Y)<48);if(!o)break;Y=o[1]+49;}put.push([X,Y,q.w]);}q.e.style.transform=`translate(${X}px,${Y}px) translate(-50%,-50%)`;}
   requestAnimationFrame(f);};
- requestAnimationFrame(f);PV.pins=[...(PINS[name]||[]),...(GOTO[name]||[]).filter(g=>list.some(p=>p.n===g[0])).map(g=>[...g,1])].map(([t,x,y,to])=>{const e=document.createElement(to?'button':'span');e.textContent=t;if(to){e.setAttribute('aria-label','Ir para '+t);e.onclick=()=>show(list.findIndex(p=>p.n===t),[x,y]);e.onpointerenter=e.onfocus=()=>{PV.auto=false;};}$('#pins').append(e);const o=x*2*Math.PI,a=(.5-y)*Math.PI;return {e,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))};});
+ requestAnimationFrame(f);const fo=FOCO&&FOCO.r===name?FOCO:null;PV.pins=[...(fo?[]:PINS[name]||[]),...(GOTO[name]||[]).filter(g=>list.some(p=>p.n===g[0])).map(g=>[...g,1])].map(([t,x,y,to])=>{const e=document.createElement(to?'button':'span');e.textContent=t;if(to){e.setAttribute('aria-label','Ir para '+t);e.onclick=()=>show(list.findIndex(p=>p.n===t),[x,y]);e.onpointerenter=e.onfocus=()=>{PV.auto=false;};}$('#pins').append(e);const o=x*2*Math.PI,a=(.5-y)*Math.PI;return {e,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))};});
+ if(fo){const e=document.createElement('div');e.className='foco';e.innerHTML='<i></i><b></b>';e.lastChild.textContent=fo.t;$('#pins').append(e);const o=fo.u*2*Math.PI,a=(.5-fo.v)*Math.PI;PV.pins.unshift({e,w:52,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))});
+  PV.auto=false;const D=((fo.u*360-PV.lon)%360+540)%360-180;PV.ease=[PV.lon+D,(.5-fo.v)*180*.92,performance.now()];PV.zoom=PV.c.aspect<1?64:52;}else PV.zoom=0;
  pano.classList.add('on');$('#look').hidden=false;$('#look').style.opacity=1;}
 {let d=null;pano.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};PV.auto=false;PV.ease=null;pano.setPointerCapture(e.pointerId);$('#look').style.opacity=0;});
  pano.addEventListener('pointermove',e=>{if(!d)return;const k=PV.c.fov/pano.clientHeight;PV.lon-=(e.clientX-d.x)*k;PV.lat=Math.max(-70,Math.min(70,PV.lat+(e.clientY-d.y)*k));d={x:e.clientX,y:e.clientY};});
  pano.addEventListener('pointerup',()=>d=null);pano.addEventListener('pointercancel',()=>d=null);}
-function show(i,via){at=(i+list.length)%list.length;const p=list[at],c=p.c;if(card.classList.contains('on'))im.style.opacity=0;const n=new Image();n.onload=()=>{im.src=c[0];im.style.opacity=1;};n.src=c[0];
- im.alt=c[2]||p.n;$('#ct').textContent=c[2]||p.n;$('#card p').textContent=c[1];$('.ill').hidden=!c[3];$$('#strip button').forEach((b,j)=>{b.setAttribute('aria-current',j===at);if(j===at)b.scrollIntoView({block:'nearest',inline:'center'});});(via?stepTo(p.n,...via):openPano(p.n)).catch(()=>{});}
+function show(i,via){if(FOCO&&FOCO.used)FOCO=null;else if(FOCO)FOCO.used=1;at=(i+list.length)%list.length;const p=list[at],c=p.c;if(card.classList.contains('on'))im.style.opacity=0;const n=new Image();n.onload=()=>{im.src=c[0];im.style.opacity=1;};n.src=c[0];
+ im.alt=c[2]||p.n;$('#ct').textContent=FOCO?FOCO.t:c[2]||p.n;$('#card p').textContent=FOCO?FOCO.d:c[1];$('#toMapa').hidden=!FOCO;$('.ill').hidden=!c[3];$$('#strip button').forEach((b,j)=>{b.setAttribute('aria-current',j===at);if(j===at)b.scrollIntoView({block:'nearest',inline:'center'});});(via?stepTo(p.n,...via):openPano(p.n)).catch(()=>{});}
 function openCard(k,i,el){list=SCENES[k].pts;$('#strip').replaceChildren(...list.map((p,j)=>{const b=document.createElement('button');b.setAttribute('aria-label',p.n);b.style.backgroundImage=`url(${thumb(p.c[0])})`;b.onclick=()=>show(j);return b;}));lastDot=el;im.style.transition='none';im.src=thumb(list[i].c[0]);im.style.opacity=1;im.offsetWidth;im.style.transition='';const r=el.getBoundingClientRect();fig.style.setProperty('--dx',r.left+r.width/2-innerWidth/2+'px');fig.style.setProperty('--dy',r.top+r.height/2-innerHeight/2+'px');
  fig.style.transition='none';fig.offsetWidth;fig.style.transition='';show(i);card.classList.add('on');document.body.classList.add('card');$('#x').focus({preventScroll:true});history.pushState({k:cur,floor,card:1},'',location.hash||'#'+cur);}
 const leave=()=>{if(history.state?.card)history.back();else closeCard();};
