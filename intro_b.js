@@ -39,7 +39,8 @@ vec2 ray(){vec2 c=v-.5;c*=win.zw;float a=cos(rot),b=sin(rot);return win.xy+.5*wi
 `;
 const SHOT=[
 /* 1. night, the line of light under the rooftop canopy, and the name */
-`void main(){vec2 p=ray(),q=march(p);vec3 t=pic(q),m=map(q);float dist=m.g*m.g*400.,arc=m.b,l=dot(t,L);
+`void main(){vec2 p=ray(),q=march(p);vec3 t=pic(q),m=map(q);float dist=m.g*m.g*400.,l=dot(t,L);
+ vec2 mt=2.6/vec2(textureSize(M,0)),mq=at(q,bM);float arc=0.,aw=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 z=texture(M,mq+mt*vec2(i,j)).gb;float k=1.-smoothstep(.04,.12,abs(z.y-m.b));arc+=z.y*k;aw+=k;}arc/=aw;
  float key=smoothstep(.06,.50,texture(B,at(q,bB)).r);
  float head=X.x,on=smoothstep(head+.012,head-.10,arc);float tip=exp(-abs(arc-head)*26.)*smoothstep(0.,.05,head)*(1.-smoothstep(1.,1.25,head));
  float core=smoothstep(.45,.80,l)*smoothstep(34.,24.,dist);
@@ -121,7 +122,7 @@ void main(){vec2 w=vec2(v.x,1.-v.y);vec4 k=texture(A,w);vec3 c=k.rgb;
 /* ── camera and light, shot by shot. win: centre x, centre y, width (landscape) or height (portrait) in pixels of the original picture ── */
 const wob=(t,a)=>[a*(Math.sin(t*2.1)+.6*Math.sin(t*3.7+1.3)),a*(Math.cos(t*1.7+.4)+.5*Math.sin(t*4.3))];
 const SH=[
- (u,t,P)=>{const e=sm(-.25,1.15,u),h=sm(-.10,.76,u)*1.06+Math.max(0,u-.8)*1.2;return{
+ (u,t,P)=>{const e=sm(-.25,1.15,u),h=1.55*Math.pow(clamp(u+.05),1.35);return{
   win:P?[mix(505,470,e),mix(640,600,e),mix(1330,1230,e)]:[mix(735,775,e),mix(352,372,e),mix(1330,1235,e)],cam:P?[mix(-70,30,e),mix(20,-10,e),mix(-.03,.10,e)]:[mix(-150,60,e),mix(46,-18,e),mix(-.06,.15,e)],pp:[900,560],rot:mix(-.030,.006,e),
   X:[h-.03,sm(.30,.84,u)*1.25,P?1:0,.20],Y:[mix(.62,.34,sm(.1,.7,u)),1.5,0,sm(.3,1,u)],Z:[0,0,0,0],dof:.011,bloom:.42,vig:.30}},
  (u,t,P)=>({win:P?[mix(860,860,u),mix(900,892,u),mix(800,760,u)]:[mix(985,946,u),mix(828,812,u),mix(990,920,u)],cam:[mix(-95,40,u),mix(26,-6,u),mix(-.02,.05,u)],pp:[930,820],rot:mix(.012,0,u),
@@ -225,7 +226,7 @@ window.playIntro=function(opt){
 
  const frame=t=>{let i=0;while(i<4&&t>=CUT[i+1])i++;const d=CUT[i+1]-CUT[i],u=clamp((t-CUT[i])/d),pt=port(),ar=innerWidth/innerHeight,R=i===4?rest():null,s=SH[i](u,t,pt,R),p=P[i],U=p.u;
   const w=pt?s.win[2]*ar:s.win[2],h=pt?s.win[2]:s.win[2]/ar,hold=i===4?1-sm(.3,.85,u):1,wb=wob(t,w*.0011*hold);
-  gl.useProgram(p);const tx=USE[i].map(k=>T[k]);tx.forEach((x,k)=>bind(k,x.t));
+  gl.useProgram(p);const tx=USE[i].map(k=>T[k]||T.p1);tx.forEach((x,k)=>bind(k,x.t));
   const f=(n,v)=>{if(U[n]!==undefined)gl['uniform'+(v.length||1)+'f'+(v.length?'v':'')](U[n],v);};
   f('win',[s.win[0]-w/2+wb[0],s.win[1]-h/2+wb[1],w,h]);f('cam',s.cam);f('pp',s.pp);f('rot',s.rot);f('u',u);f('s',t-CUT[i]);f('X',s.X);f('Y',s.Y);f('Z',s.Z);f('res',[S.w,S.h]);
   f('bA',tx[0].b);f('bB',tx[1].b);f('bM',tx[2].b);f('bK',tx[3].b);f('sA',[tx[0].w,tx[0].h]);f('mag',S.w/w*(tx[0].b[2]/tx[0].w)>.95?1:0);tri(S);
@@ -236,9 +237,9 @@ window.playIntro=function(opt){
   const bar=pt?0:Math.max(0,(1-ar/2.3)/2);gl.uniform1f(F.bars,i===4?bar*(1-sm(.02,.62,u)):bar);gl.uniform1f(F.fade,sm(0,.35,t));tri(null);};
 
  /* run */
- const ctl={skip,duration:CUT[5],cuts:CUT,stats:{},seek:t=>{fit();frame(t);gl.finish();},play:()=>{let wasGap=false,t0=0,last=0,acc=0,n=0,bad=0,shot=0;const F=ctl.stats.frames=[];
+ const ctl={skip,duration:CUT[5],cuts:CUT,stats:{},seek:t=>{fit();frame(t);gl.finish();},play:()=>{let prev=17,wasGap=false,t0=0,last=0,acc=0,n=0,bad=0,shot=0;const F=ctl.stats.frames=[];
    const loop=ts=>{if(over)return;raf=requestAnimationFrame(loop);if(!t0)t0=last=ts;const dt=ts-last;last=ts;
-    let t=(ts-t0)/1000;if(dt>120){t0+=dt-17;t=(ts-t0)/1000;}                                   // a hiccup pauses the film, it never skips a shot
+    let t=(ts-t0)/1000;if(dt>120||dt>30&&prev<26){t0+=dt-17;t=(ts-t0)/1000;}prev=dt;                                   // a hiccup pauses the film, it never skips a shot
     // one long gap = the window was covered or in the background: start counting afresh, do not lower the quality for it
     const gap=dt>120&&!wasGap;wasGap=dt>120;if(gap)acc=n=bad=0;else{if(dt>0)F.push(dt);acc+=dt;n++;bad=dt>45?bad+1:0;}let i=0;while(i<4&&t>=CUT[i+1])i++;
     if((i!==shot&&n>12&&acc/n>21||bad>4)&&q>.4){q*=Math.max(.6,Math.min(.85,18/(acc/n)));acc=n=bad=0;}
@@ -251,13 +252,16 @@ window.playIntro=function(opt){
  const tm=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('film: slow network')),ms))]);
  const have=[0,0,0,0,0],get=k=>load(k,k==='day'?(opt.day||'renders/ext_aerea_dia.jpg'):HERE+'intro_b/'+k+'.webp').then(([k,im])=>{if(over)return;up(k,im,/^(p|day|b)/.test(k));im.close&&im.close();});
  const keys=USE.map(u=>[...new Set(u)].filter(k=>k!=='name'));const done1=new Set();
- const shotFiles=async i=>{const q=keys[i].filter(k=>!done1.has(k));q.forEach(k=>done1.add(k));let n=0;await Promise.all(q.map(k=>get(k).then(()=>{if(i===0)helloBar(.1+.9*++n/q.length);})));have[i]=1;};
+ let loaded=0;const shotFiles=async i=>{const q=keys[i].filter(k=>!done1.has(k));q.forEach(k=>done1.add(k));await Promise.all(q.map(k=>get(k).then(()=>{loaded++;helloBar(.1+.9*loaded/15);})));have[i]=1;};
  const font=Promise.race([document.fonts?document.fonts.load('300 200px Lato','Andaluz Residence').catch(()=>{}):0,new Promise(r=>setTimeout(r,1500))]);
  ctl.ready=tm(Promise.all([shotFiles(0),font]),opt.patience||12000).then(async()=>{if(over)return;
   [...P,PB,PF].forEach(fin);name();fit();
   const rest=(async()=>{for(let i=1;i<5;i++)await shotFiles(i);loadSecond();})();
   if(opt.hold){await rest;for(let i=0;i<5;i++)frame(CUT[i]+.01);gl.finish();ready=true;hello.remove();return;}
-  rest.catch(()=>{});frame(CUT[0]+.01);gl.finish();ready=true;clearTimeout(helloT);hello.style.opacity=0;setTimeout(()=>hello.remove(),520);ctl.play();
+  rest.catch(()=>{});await Promise.race([rest,new Promise(r=>setTimeout(r,opt.wait||2600))]);if(over)return;
+  const px=new Uint8Array(4),took=t=>{const a=performance.now();frame(t);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return performance.now()-a;};
+  for(let i=4;i>0;i--)took(CUT[i]+.02);took(1.2);let ms=Math.min(took(1.2),took(1.25),took(1.3));ctl.stats.first=ms;if(ms>11&&!opt.hold)q=Math.max(.6,Math.sqrt(11/ms));   // how long one picture takes here decides the resolution, before anything moves
+  fit();frame(CUT[0]);gl.finish();ready=true;clearTimeout(helloT);hello.style.opacity=0;setTimeout(()=>hello.remove(),520);ctl.play();
  }).catch(e=>{console.warn(e.message);if(opt.debug)throw e;stop();});
  addEventListener('resize',()=>{if(!over&&ready)name();});
  return ctl;
