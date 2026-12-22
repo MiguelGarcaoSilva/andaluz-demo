@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap">
 <style>
  html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:Lato,system-ui,sans-serif;color:#fff}
+ *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+ body{position:fixed;inset:0;touch-action:none}
  canvas{display:block;touch-action:none}
  #ui{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw}
  #ui button{font:600 12px/1 Lato,system-ui;letter-spacing:.08em;text-transform:uppercase;padding:11px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.45);color:#fff;backdrop-filter:blur(10px);cursor:pointer}
@@ -23,7 +25,7 @@
  #mini .me{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#c4662a;border:2px solid #fff;box-shadow:0 0 0 6px rgba(196,102,42,.25)}
  #mini .cone{position:absolute;width:0;height:0;margin:-30px 0 0 -14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid rgba(196,102,42,.35);transform-origin:14px 30px}
  #joy{position:fixed;left:26px;bottom:90px;width:120px;height:120px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.3);backdrop-filter:blur(6px);display:none;touch-action:none}
- #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,255,255,.85)}
+ #joy i{pointer-events:none;position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,255,255,.85)}
  #chips{position:fixed;inset:0;pointer-events:none}
  #chips button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:600 11px/1 Lato,system-ui;letter-spacing:.12em;text-transform:uppercase;padding:9px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(20,20,22,.6);color:#fff;backdrop-filter:blur(8px);cursor:pointer;white-space:nowrap;transition:background .2s,opacity .3s}
  #chips button:hover{background:rgba(196,102,42,.9);border-color:transparent}
@@ -32,13 +34,13 @@
  #toptip{position:fixed;left:50%;top:18px;transform:translateX(-50%);font:300 15px/1.4 Lato,system-ui;letter-spacing:.04em;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.7);opacity:0;transition:opacity .5s;pointer-events:none}
  body.top #toptip{opacity:.9}
  @media (hover:none){#joy{display:block}#help{display:none}#mini{width:140px;bottom:90px}}
- body:not(.top) #ui{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;max-width:min(92vw,calc(100vw - 500px));scrollbar-width:none;border-radius:999px;-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent)}
+ body:not(.top) #ui{touch-action:pan-x;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;max-width:min(92vw,calc(100vw - 500px));scrollbar-width:none;border-radius:999px;-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent)}
  #ui::-webkit-scrollbar{display:none}#ui button{flex:0 0 auto}
- @media (max-width:900px){body:not(.top) #ui{max-width:94vw}#mini{bottom:84px}}
+ @media (max-width:900px){body:not(.top) #ui{max-width:94vw}#mini{bottom:92px}#ui{bottom:34px}#joy{bottom:98px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
-<body><div id="demoTag" style="position:fixed;left:10px;bottom:10px;z-index:99999;font:600 10px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 10px;border-radius:999px;pointer-events:none">Demonstração conceptual · não oficial · imagens ilustrativas</div>
+<body><style>#demoTag{position:fixed;left:10px;bottom:10px;z-index:99999;font:600 10px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}@media(max-width:760px){#demoTag{left:0;right:0;bottom:0;border-radius:0;text-align:center;font-size:8.5px;letter-spacing:.05em;background:rgba(20,17,15,.88);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}}</style><div id="demoTag">Demonstração conceptual · não oficial · imagens ilustrativas</div>
 <div id="load">A carregar…</div><div id="fade"></div>
 <div id="help">Arraste para olhar · clique no chão para andar · WASD / setas</div>
 <div id="ui"></div><div id="chips"></div><div id="toptip">Arraste para rodar · clique numa divisão para entrar</div><div id="where"></div><div id="joy"><i></i></div>
@@ -180,6 +182,8 @@ const joy=document.getElementById('joy'),knob=joy.querySelector('i');let jv=null
 joy.addEventListener('pointerdown',e=>{e.stopPropagation();joy.setPointerCapture(e.pointerId);jv={f:0,s:0};});
 joy.addEventListener('pointermove',e=>{if(!jv)return;const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const L=Math.hypot(dx,dy),M=r.width/2-12;if(L>M){dx*=M/L;dy*=M/L;}
  knob.style.transform=`translate(${dx}px,${dy}px)`;jv={f:-dy/M,s:dx/M};});
+for(const t of ['touchstart','touchmove'])joy.addEventListener(t,e=>e.preventDefault(),{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
+joy.addEventListener('pointercancel',()=>{jv=null;knob.style.transform='';});
 joy.addEventListener('pointerup',()=>{jv=null;knob.style.transform='';});
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
