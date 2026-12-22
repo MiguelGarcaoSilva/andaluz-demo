@@ -1,0 +1,37 @@
+{
+ "title": "Jardim",
+ "start_x": 0.585,
+ "start_y": 0.515,
+ "links": [
+  {
+   "to": "rooftop-ginasio",
+   "label": "Ginásio",
+   "x": 0.0833,
+   "y": 0.5153,
+   "dist_m": 16.5
+  }
+ ],
+ "far_links": [
+  {
+   "to": "rooftop-deck",
+   "label": "Deck",
+   "x": 0.0823,
+   "y": 0.5011,
+   "dist_m": 49.7
+  },
+  {
+   "to": "rooftop-piscina",
+   "label": "Piscina",
+   "x": 0.0875,
+   "y": 0.4985,
+   "dist_m": 56.4
+  },
+  {
+   "to": "rooftop-convivio",
+   "label": "Convívio",
+   "x": 0.0791,
+   "y": 0.5087,
+   "dist_m": 29.2
+  }
+ ]
+}

@@ -145,13 +145,13 @@ const ROOMS={
  'Quarto 3':['renders/quarto3_01.jpg','Quarto virado a nascente, com varanda.'],
  'Casa de banho':['renders/wc_01.jpg','Lavatório em pedra com espelho redondo e torneiras em cobre.']};
 /* path-traced 360s: image, start u (0-1 across the panorama), start pitch. renders/pano/panos.json overrides these */
-const PANOS={'Deck':['renders/pano/rooftop-deck.jpg',0.51,-3.0],'Varanda':['renders/pano/varanda.jpg',0.76,-5.0],'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Cozinha':['renders/pano/cozinha_v11.jpg',.86,-12],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
+const PANOS={'Jardim':['renders/pano/rooftop-jardim.jpg',0.57,-5.0],'Deck':['renders/pano/rooftop-deck.jpg',0.51,-3.0],'Varanda':['renders/pano/varanda.jpg',0.76,-5.0],'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Cozinha':['renders/pano/cozinha_v11.jpg',.86,-12],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
 const SCENES={
  rua:{w:2560,h:1636,fx:.5,fy:.5,h1:'A chegada a casa',p:'A entrada do edifício, vista da rua.',pts:[]},
  building:{w:2560,h:1821,fx:innerWidth<760?.64:.42,fy:.3,h1:'Escolha o seu piso',p:'Os T3 já se podem visitar. Os T4, do lado esquerdo, chegam em breve.'},
  flat:{w:1920,h:1080,fx:.5,fy:.5,h1:'',p:'T3 tipo, cerca de 150 m². Toque num ponto para ver a divisão.',pts:[]},
- roof:{w:2560,h:1636,fx:.62,fy:.5,h1:'O rooftop',p:'Deck, piscina e convívio. Toque num ponto para ver.',
-  pts:[{n:'Convívio',x:.13,y:.42,c:['renders/rooftop_convivio.jpg','Zona de estar envidraçada, com o ginásio ao lado.',null,1]},{n:'Ginásio',x:.30,y:.55,c:['renders/rooftop_ginasio.jpg','Ginásio envidraçado, ao lado do convívio.',null,1]},{n:'Deck',x:0.56,y:0.66,c:['renders/pano/rooftop-deck_still.jpg','Deck em madeira ao nível da piscina, sob a curva da cobertura em cobre.',null,0]}]}};
+ roof:{w:2560,h:1636,fx:.62,fy:.5,h1:'O rooftop',p:'Deck, piscina, jardim e convívio. Toque num ponto para ver.',
+  pts:[{n:'Convívio',x:.13,y:.42,c:['renders/rooftop_convivio.jpg','Zona de estar envidraçada, com o ginásio ao lado.',null,1]},{n:'Ginásio',x:.30,y:.55,c:['renders/rooftop_ginasio.jpg','Ginásio envidraçado, ao lado do convívio.',null,1]},{n:'Deck',x:0.56,y:0.66,c:['renders/pano/rooftop-deck_still.jpg','Deck em madeira ao nível da piscina, sob a curva da cobertura em cobre.',null,0]},{n:'Jardim',x:0.05,y:0.6,c:['renders/pano/rooftop-jardim_still.jpg','Canteiros em pedra escura com alfazema e oliveiras, no topo norte do edifício.',null,0]}]}};
 /* ── layout: every layer covers the screen and can be dragged ── */
 const st={};for(const k in SCENES)st[k]={ox:null,oy:null};
 function box(k){const S=SCENES[k],s=Math.max(innerWidth/S.w,innerHeight/S.h);return {W:S.w*s,H:S.h*s,s};}
@@ -270,7 +270,7 @@ $('#sun input').oninput=e=>{const v=e.target.value/100;$('#flat .night').style.o
  const A=Array.isArray(J)?J:J.pontos||J.rooms||Object.entries(J).map(([name,p])=>({name,...p}));
  const ORD=['Sala','Jantar','Cozinha','Suite','Closet','WC suite','Quarto 2','Quarto 3','Casa de banho','WC serviço','Varanda','Estendal'];SCENES.flat.pts=A.filter(p=>ROOMS[p.name]).sort((a,b)=>ORD.indexOf(a.name)-ORD.indexOf(b.name)).map(p=>({n:p.name,x:p.x,y:p.y,c:ROOMS[p.name]}));
  $('#flat img').decode?.().then(()=>{const i=$('#flat img');SCENES.flat.w=i.naturalWidth;SCENES.flat.h=i.naturalHeight;st.flat.ox=null;place('flat');}).catch(()=>{});
- points('flat');points('roof');relayout();copy('building');marks();
+ const RO=['Deck','Piscina','Jardim','Convívio','Ginásio'];SCENES.roof.pts.sort((p,q)=>RO.indexOf(p.n)-RO.indexOf(q.n));points('flat');points('roof');relayout();copy('building');marks();
  $('#floorSel').value=floor;const h=location.hash.slice(1);history.replaceState({k:SCENES[h]?h:'building',floor},'');if(h!=='building'&&SCENES[h])go(h,null,false);window.__tour={go,choose,FL,openCard,closeCard,show,SCENES,ready:true};
 })();
 </script>
