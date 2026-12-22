@@ -358,6 +358,30 @@ function points(k){const L=$('#'+k+' .layer');$$('.dot',L).forEach(d=>d.remove()
  SCENES[k].pts.forEach((p,i)=>{const b=document.createElement('button');b.className='dot'+(k==='topo'&&/Gin|Conv/.test(p.n)?' dentro':'');b.style.left=p.x*100+'%';b.style.top=p.y*100+'%';b.style.transitionDelay=i*60+'ms';b.innerHTML='<i></i><div class="pv"></div><span></span>';b.lastChild.textContent=p.n;$('.pv',b).style.backgroundImage=`url(${thumb(p.c[0])})`;if(p.y<.36)b.classList.add('low');b.onclick=async()=>{if(moved>=6)return;if(k==='roof'&&p.n==='Piscina')await toPool();if(cur===k)openCard(k,i,b);};L.append(b);p.el=b;});}
 /* 360 viewer, loaded on first use */
 const pano=$('#pano'),PV={};
+/* which way "u = 0" looks in each picture (turns), from the scene they were rendered in: keeps the direction from one to the next */
+const PYAW={'Sala':.92278,'Jantar':.12333,'Cozinha':0,'Suite':.5,'Closet':.5,'WC suite':.5,'Casa de banho':.5,'WC serviço':.5,'Quarto 2':.5,'Quarto 3':.5,'Varanda':.5};
+const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+async function panoTex(name){const T3=PV.T,url=Math.min(innerWidth,innerHeight)<600?PANOS[name][0].replace('/pano/','/pano/m/'):PANOS[name][0],r=await fetch(url);if(!r.ok)throw 0;
+ const big=await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}),W=big.width,H=big.height,K=Math.min(16,Math.ceil(H/192)),set=t=>{t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=T3.LinearFilter;t.colorSpace=T3.SRGBColorSpace;t.needsUpdate=true;return t;};
+ // sent to the graphics card in strips, one per frame, so that the turning camera never waits for it
+ const t=set(new T3.DataTexture(null,W,H,T3.RGBAFormat));PV.r.initTexture(t);const frame=()=>new Promise(q=>requestAnimationFrame(q));
+ for(let k=0;k<K;k++){const y=Math.floor(k*H/K),h=Math.floor((k+1)*H/K)-y,b=await createImageBitmap(big,0,y,W,h),c=set(new T3.Texture(b));await frame();PV.r.copyTextureToTexture(c,t,null,new T3.Vector2(0,y));b.close();c.dispose();}
+ big.close();return t;}
+async function stepTo(name,x,y){const T3=PV.T,def=PANOS[name];if(!def||!PV.r||!PV.run||matchMedia('(prefers-reduced-motion:reduce)').matches)return openPano(name);
+ const tk=PV.tk=(PV.tk||0)+1,live=()=>tk===PV.tk,from=list[PV.at]?.n||'';PV.auto=false;PV.ease=null;$('#look').hidden=true;for(const q of PV.pins)q.e.style.opacity=0;const old=PV.pins;PV.pins=[];
+ const next=panoTex(name).catch(()=>null);let tex=null;next.then(t=>tex=t||'x');
+ // 1) turn to the door
+ const l0=PV.lon,dl=((x*360-l0)%360+540)%360-180,a0=PV.lat,a1=Math.max(-9,Math.min(4,(.5-y)*180*.55)),D1=Math.min(1050,Math.max(320,320+Math.abs(dl)*6.5)),cam=PV.c;
+ const see=(lon,lat,px,pz)=>{const a=lon*Math.PI/180,b=lat*Math.PI/180;cam.position.set(px,0,pz);cam.lookAt(px+Math.cos(b)*Math.cos(a),Math.sin(b),pz+Math.cos(b)*Math.sin(a));PV.r.render(PV.s,cam);};
+ let t0=performance.now(),creep=0;await new Promise(done=>{const f=n=>{if(!live())return done();const u=Math.min(1,(n-t0)/D1),e=easeIO(u);PV.lon=l0+dl*e;PV.lat=a0+(a1-a0)*e;const a=PV.lon*Math.PI/180;if(u>=.8)creep=Math.min(1.1,creep+.012);see(PV.lon,PV.lat,Math.cos(a)*creep,Math.sin(a)*creep);if(u>=1&&tex)return done();requestAnimationFrame(f);};requestAnimationFrame(f);});
+ old.forEach(q=>q.e.remove());if(!live()){next.then(t=>t&&(t.image.close?.(),t.dispose()));cam.position.set(0,0,0);return;}if(tex==='x'){cam.position.set(0,0,0);return openPano(name);}
+ // 2) walk: the camera leaves the first sphere and arrives in the middle of the second one
+ const du=(PYAW[name]||0)-(PYAW[from]||0),a=PV.lon*Math.PI/180,DD=6.2,dx=Math.cos(a),dz=Math.sin(a);if(!PV.m2){PV.m2=new T3.Mesh(PV.m.geometry,new T3.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false}));PV.m2.renderOrder=2;PV.s.add(PV.m2);}
+ const m=PV.m2;m.material.map=tex;m.material.opacity=0;m.material.needsUpdate=true;m.visible=true;m.position.set(dx*DD,0,dz*DD);m.rotation.y=du*2*Math.PI;const lat0=PV.lat;t0=performance.now();
+ await new Promise(done=>{const f=n=>{if(!live())return done();const u=Math.min(1,(n-t0)/1350),e=u*u*(3-2*u),k=creep+(DD-creep)*e,o=Math.min(1,Math.max(0,(u-.22)/.48));m.material.opacity=o*o*(3-2*o);see(PV.lon,lat0*(1-e*.4),dx*k,dz*k);if(u>=1)return done();requestAnimationFrame(f);};requestAnimationFrame(f);});
+ // 3) the second picture becomes the present one
+ m.visible=false;cam.position.set(0,0,0);if(!live()){tex.image.close?.();tex.dispose();return;}const was=PV.m.material.map;PV.m.material.map=tex;PV.m.material.needsUpdate=true;was?.image?.close?.();was?.dispose();
+ PV.lon+=du*360;PV.lat=lat0*.6;const go=(def[1]*360-PV.lon)%360;PV.ease=[PV.lon+((go+540)%360-180),def[2]||0,performance.now()];PV.last=performance.now();panoRun(name,tk);}
 async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.classList.remove('on');$('#look').hidden=true;PV.run=false;$('#pins').replaceChildren();PV.pins=[];if(!def)return;
  const T3=PV.T||(PV.T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'));
  if(!PV.r){PV.r=new T3.WebGLRenderer({canvas:pano,antialias:true});PV.r.setPixelRatio(Math.min(devicePixelRatio,2));PV.s=new T3.Scene();PV.c=new T3.PerspectiveCamera(72,16/9,.1,20);PV.m=new T3.Mesh(new T3.SphereGeometry(10,96,48).scale(-1,1,1),new T3.MeshBasicMaterial());PV.s.add(PV.m);}
@@ -367,17 +391,20 @@ async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.c
  PV.m.material.map?.dispose();PV.m.material.map=t;PV.m.material.needsUpdate=true;
  PV.lon=(innerWidth<innerHeight&&name==='Cozinha'?.70:def[1])*360;PV.lat=def[2]||0;PV.auto=!matchMedia('(prefers-reduced-motion:reduce)').matches;PV.run=true;PV.last=performance.now();
  const w=pano.clientWidth,h=pano.clientHeight;PV.r.setSize(w,h,false);PV.c.aspect=w/h;PV.c.fov=w/h<1?85:68;PV.c.updateProjectionMatrix();
+ PV.ease=null;PV.c.position.set(0,0,0);if(PV.m2)PV.m2.visible=false;panoRun(name,tk);}
+function panoRun(name,tk){const T3=PV.T;PV.run=true;PV.at=list.findIndex(p=>p.n===name);
  const f=n=>{if(!PV.run||tk!==PV.tk)return;const dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;if(PV.auto)PV.lon+=dt*3.2;
+  if(PV.ease){const q=PV.ease,k=(1-Math.exp(-dt*2.1))*Math.min(1,(n-q[2])/700);PV.lon+=(q[0]-PV.lon)*k;PV.lat+=(q[1]-PV.lat)*k;if(Math.abs(q[0]-PV.lon)<.4)PV.ease=null;}
   const a=PV.lon*Math.PI/180,b=PV.lat*Math.PI/180;PV.c.lookAt(Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a));PV.r.render(PV.s,PV.c);
   const put=[];for(const q of PV.pins){const w=q.v.clone().multiplyScalar(5).project(PV.c),ok=w.z<1&&Math.abs(w.x)<.94&&Math.abs(w.y)<.9;q.e.style.opacity=ok?1:0;q.e.style.visibility=ok?'visible':'hidden';const X=(w.x+1)/2*pano.clientWidth;let Y=(1-w.y)/2*pano.clientHeight;if(ok){q.w=q.w||q.e.offsetWidth;for(let i=0;i<6;i++){const o=put.find(o=>Math.abs(o[0]-X)<(o[2]+q.w)/2+4&&Math.abs(o[1]-Y)<48);if(!o)break;Y=o[1]+49;}put.push([X,Y,q.w]);}q.e.style.transform=`translate(${X}px,${Y}px) translate(-50%,-50%)`;}
   requestAnimationFrame(f);};
- requestAnimationFrame(f);PV.pins=[...(PINS[name]||[]),...(GOTO[name]||[]).filter(g=>list.some(p=>p.n===g[0])).map(g=>[...g,1])].map(([t,x,y,to])=>{const e=document.createElement(to?'button':'span');e.textContent=t;if(to){e.setAttribute('aria-label','Ir para '+t);e.onclick=()=>show(list.findIndex(p=>p.n===t));e.onpointerenter=e.onfocus=()=>{PV.auto=false;};}$('#pins').append(e);const o=x*2*Math.PI,a=(.5-y)*Math.PI;return {e,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))};});
+ requestAnimationFrame(f);PV.pins=[...(PINS[name]||[]),...(GOTO[name]||[]).filter(g=>list.some(p=>p.n===g[0])).map(g=>[...g,1])].map(([t,x,y,to])=>{const e=document.createElement(to?'button':'span');e.textContent=t;if(to){e.setAttribute('aria-label','Ir para '+t);e.onclick=()=>show(list.findIndex(p=>p.n===t),[x,y]);e.onpointerenter=e.onfocus=()=>{PV.auto=false;};}$('#pins').append(e);const o=x*2*Math.PI,a=(.5-y)*Math.PI;return {e,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))};});
  pano.classList.add('on');$('#look').hidden=false;$('#look').style.opacity=1;}
-{let d=null;pano.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};PV.auto=false;pano.setPointerCapture(e.pointerId);$('#look').style.opacity=0;});
+{let d=null;pano.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};PV.auto=false;PV.ease=null;pano.setPointerCapture(e.pointerId);$('#look').style.opacity=0;});
  pano.addEventListener('pointermove',e=>{if(!d)return;const k=PV.c.fov/pano.clientHeight;PV.lon-=(e.clientX-d.x)*k;PV.lat=Math.max(-70,Math.min(70,PV.lat+(e.clientY-d.y)*k));d={x:e.clientX,y:e.clientY};});
  pano.addEventListener('pointerup',()=>d=null);pano.addEventListener('pointercancel',()=>d=null);}
-function show(i){at=(i+list.length)%list.length;const p=list[at],c=p.c;if(card.classList.contains('on'))im.style.opacity=0;const n=new Image();n.onload=()=>{im.src=c[0];im.style.opacity=1;};n.src=c[0];
- im.alt=c[2]||p.n;$('#ct').textContent=c[2]||p.n;$('#card p').textContent=c[1];$('.ill').hidden=!c[3];$$('#strip button').forEach((b,j)=>{b.setAttribute('aria-current',j===at);if(j===at)b.scrollIntoView({block:'nearest',inline:'center'});});openPano(p.n).catch(()=>{});}
+function show(i,via){at=(i+list.length)%list.length;const p=list[at],c=p.c;if(card.classList.contains('on'))im.style.opacity=0;const n=new Image();n.onload=()=>{im.src=c[0];im.style.opacity=1;};n.src=c[0];
+ im.alt=c[2]||p.n;$('#ct').textContent=c[2]||p.n;$('#card p').textContent=c[1];$('.ill').hidden=!c[3];$$('#strip button').forEach((b,j)=>{b.setAttribute('aria-current',j===at);if(j===at)b.scrollIntoView({block:'nearest',inline:'center'});});(via?stepTo(p.n,...via):openPano(p.n)).catch(()=>{});}
 function openCard(k,i,el){list=SCENES[k].pts;$('#strip').replaceChildren(...list.map((p,j)=>{const b=document.createElement('button');b.setAttribute('aria-label',p.n);b.style.backgroundImage=`url(${thumb(p.c[0])})`;b.onclick=()=>show(j);return b;}));lastDot=el;im.style.transition='none';im.src=thumb(list[i].c[0]);im.style.opacity=1;im.offsetWidth;im.style.transition='';const r=el.getBoundingClientRect();fig.style.setProperty('--dx',r.left+r.width/2-innerWidth/2+'px');fig.style.setProperty('--dy',r.top+r.height/2-innerHeight/2+'px');
  fig.style.transition='none';fig.offsetWidth;fig.style.transition='';show(i);card.classList.add('on');document.body.classList.add('card');$('#x').focus({preventScroll:true});history.pushState({k:cur,floor,card:1},'',location.hash||'#'+cur);}
 const leave=()=>{if(history.state?.card)history.back();else closeCard();};
