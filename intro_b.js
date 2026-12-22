@@ -1,4 +1,6 @@
-/* Opening, version B: an edited film. One balcony through a night and a morning, five shots, 8.9 s.
+/* Opening: an edited film. One balcony through a night and a morning (four shots, live), then the house, the building from outside
+   and the rooftop (montagem.mp4, 12 s), then the building turns and lands on the page. If the clip or the turntable is not ready
+   in time, the film ends with its own fifth shot instead (8.9 s).
    Every pixel of the building comes from the official pictures; depth, light, focus and camera are done here (WebGL2).
    window.playIntro({onReveal, onDone}) -> controller {skip} or null when the film does not play. */
 (function(){
@@ -153,9 +155,9 @@ window.playIntro=function(opt){
  let over=false,revealed=false,raf=0,ready=false;
  const doReveal=()=>{if(!revealed){revealed=true;reveal();}};
  const swallow=e=>{e.stopPropagation();e.preventDefault();};
- const stop=()=>{if(over)return;over=true;cancelAnimationFrame(raf);doReveal();cv.remove();EV.forEach(([n,f])=>removeEventListener(n,f,true));gl.getExtension('WEBGL_lose_context')?.loseContext();done();};
+ const stop=()=>{if(over)return;over=true;cancelAnimationFrame(raf);doReveal();cv.remove();clip?.pause();clip?.remove();pill.remove();EV.forEach(([n,f])=>removeEventListener(n,f,true));gl.getExtension('WEBGL_lose_context')?.loseContext();done();};
  let skipping=0;const skip=()=>{if(over||skipping)return;skipping=performance.now();doReveal();
-  if(!ready)return stop();cv.style.transition='opacity .45s ease';cv.style.opacity=0;setTimeout(stop,460);};
+  if(!ready)return stop();for(const e of [cv,clip,pill])if(e){e.style.transition='opacity .45s ease';e.style.opacity=0;}setTimeout(stop,460);};
  const EV=[['pointerdown',e=>{swallow(e);}],['pointerup',swallow],['pointermove',e=>e.stopPropagation()],['click',e=>{swallow(e);skip();}],['keydown',e=>{if(['Shift','Control','Alt','Meta'].includes(e.key)||e.metaKey||e.ctrlKey)return;swallow(e);skip();}]];
  EV.forEach(([n,f])=>addEventListener(n,f,true));
 
@@ -177,6 +179,18 @@ window.playIntro=function(opt){
  const size=(r,w,h)=>{w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));if(r.w===w&&r.h===h)return;r.w=w;r.h=h;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,r.t);
   if(HF)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);par(r.t,gl.LINEAR);
   gl.bindFramebuffer(gl.FRAMEBUFFER,r.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,r.t,0);};
+ /* second act: the clip and the turntable load while the first shots run */
+ let clip=null,arcOk=false,act=0;
+ if(!opt.short){clip=document.createElement('video');Object.assign(clip,{muted:true,playsInline:true,preload:'auto',src:HERE+'intro_b/montagem'+(innerWidth/innerHeight<.85?'_v':'')+'.mp4'});clip.setAttribute('playsinline','');clip.setAttribute('aria-hidden','true');
+  clip.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:#050607;opacity:0;pointer-events:none;transition:opacity .25s';document.body.append(clip);
+  (function w(n){typeof window.volta?.arc==='function'?window.volta.arc().then(()=>arcOk=true):n<80&&!over&&setTimeout(()=>w(n+1),50);})(0);}
+ const pill=document.createElement('div');pill.textContent='Saltar';pill.setAttribute('aria-hidden','true');pill.style.cssText='position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));z-index:3;pointer-events:none;font:400 15px/1 Lato,system-ui,sans-serif;color:#fff;background:rgba(22,19,15,.55);padding:12px 18px;border-radius:999px;opacity:0;transition:opacity .6s';document.body.append(pill);
+ const second=async()=>{act=1;
+  try{await clip.play();}catch(e){clip.remove();act=3;return;}
+  clip.style.transition='none';clip.style.opacity=1;
+  const got=await new Promise(r=>{clip.onended=()=>r(true);let last=-1,n=0;const w=setInterval(()=>{if(over){clearInterval(w);return r(false);}if(clip.currentTime===last){if(++n>12){clearInterval(w);r(true);}}else{n=0;last=clip.currentTime;}if(clip.ended){clearInterval(w);r(true);}},200);});
+  if(over||!got)return;act=2;cancelAnimationFrame(raf);cv.style.visibility='hidden';clip.style.transition='opacity .35s ease';pill.style.opacity=0;
+  requestAnimationFrame(()=>{clip.style.opacity=0;});await window.volta.land(doReveal,()=>!over);if(!over)stop();};
  const S=rt(),b1=rt(),b2=rt(),c1=rt(),c2=rt();
  const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);};
  const tri=(r)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,r?r.f:null);gl.viewport(0,0,r?r.w:cv.width,r?r.h:cv.height);gl.drawArrays(gl.TRIANGLES,0,3);};
@@ -216,6 +230,8 @@ window.playIntro=function(opt){
     let t=(ts-t0)/1000;if(dt>120){t0+=dt-17;t=(ts-t0)/1000;}                                   // a hiccup pauses the film, it never skips a shot
     if(dt>0)F.push(dt);acc+=dt;n++;bad=dt>45?bad+1:0;let i=0;while(i<4&&t>=CUT[i+1])i++;
     if((i!==shot&&n>12&&acc/n>21||bad>4)&&q>.4){q*=Math.max(.6,Math.min(.85,18/(acc/n)));acc=n=bad=0;}
+    if(i===4&&act<3&&!opt.short){t=CUT[4]-.001;t0=ts-t*1000;if(act===0){if(clip.readyState>=4&&arcOk)second();else if((ctl.late=(ctl.late||0)+dt)>900){act=3;clip.remove();}}else if(act===1&&+clip.style.opacity===1)return;}
+    if(t>1.6&&!ctl.p){ctl.p=1;pill.style.opacity=1;}
     if(i!==shot){shot=i;acc=n=0;}fit();frame(Math.min(t,CUT[5]));ctl.stats.q=q;ctl.stats.px=[cv.width,cv.height];
     if(t>=REVEAL)doReveal();if(!skipping&&t>=CUT[5]-FADE)cv.style.opacity=1-sm(CUT[5]-FADE,CUT[5],t);if(t>=CUT[5]&&!skipping)stop();};
    raf=requestAnimationFrame(loop);}};

@@ -30,10 +30,9 @@ window.volta = (() => {
     Object.assign(layer.style, { left: rest.x + 'px', top: rest.y + 'px', width: w + 'px', height: h + 'px' });
   }
   // where frame 46 must sit so that its building covers the one in the official picture
-  function onPhoto() {
-    const b = box('building'), h = b.H, w = h * 16 / 9, s = h / rest.h;
-    return `translate(${st.building.ox - PX * w - rest.x}px,${st.building.oy - rest.y}px) scale(${s})`;
-  }
+  const photo = () => { const b = box('building'), h = b.H, w = h * 16 / 9; return [st.building.ox - PX * w - rest.x, st.building.oy - rest.y, h / rest.h]; };
+  const tf = ([x, y, s]) => `translate(${x}px,${y}px) scale(${s})`;
+  const onPhoto = () => tf(photo());
   const pose = (v, ms) => { layer.style.transition = ms ? `transform ${ms}ms cubic-bezier(.6,0,.2,1)` : 'none'; layer.style.transform = v; layer.offsetWidth; };
 
   function draw() {
@@ -130,8 +129,27 @@ window.volta = (() => {
     }
     tools(); busy = false;
   }
+  /* Opening: the building turns from the rear and comes to rest on the official picture, which then takes over. */
+  const arc = () => Promise.all([load(HOME).ok, ...[...Array(HOME - 3).keys()].map(i => load(i + 4).ok)]);
+  async function land(reveal, alive) {
+    const B = document.getElementById('building'), ms = 3300, ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const set = (el, v) => { el.style.transition = 'none'; el.classList.toggle('on', v); el.offsetWidth; el.style.transition = ''; };
+    place(); shown = -1; f = 4; draw(); set(sec, true); set(B, false); layer.style.transition = 'none';
+    const z = photo(), t0 = performance.now(); let shownB = false;
+    await new Promise(done => (function step(now) {
+      if (alive && !alive()) return done();
+      const u = Math.min(1, Math.max(0, now - t0) / ms), e = ease(Math.min(1, u * 1.02)), k = u < .42 ? 0 : ease((u - .42) / .58), s0 = 1 + .05 * u;
+      f = 4 + (HOME - 4) * e; draw();
+      const a = [(1 - s0) * rest.w / 2, (1 - s0) * rest.h / 2, s0];
+      layer.style.transform = tf(a.map((v, i) => v + (z[i] - v) * k));
+      if (u > .93 && !shownB) { shownB = true; B.classList.add('on'); reveal && reveal(); }
+      u < 1 ? requestAnimationFrame(step) : done();
+    })(t0));
+    if (alive && !alive()) { set(B, true); set(sec, false); layer.style.transform = 'none'; return; }
+    await wait(950); set(sec, false); layer.style.transform = 'none'; layer.style.transition = ''; f = HOME; shown = -1;
+  }
   // leaving towards another scene is handled by the page; stop the clock when that has happened
   new MutationObserver(() => { if (!sec.classList.contains('on')) { on = false; layer.style.transition = ''; } }).observe(sec, { attributes: true, attributeFilter: ['class'] });
   if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => load(HOME), 14000);
-  return { go, place, hover, preload, get frame() { return f; }, turn(i) { target = i; } };
+  return { go, place, hover, preload, arc, land, get frame() { return f; }, turn(i) { target = i; } };
 })();
