@@ -190,7 +190,9 @@ window.playIntro=function(opt){
   clip.style.transition='none';clip.style.opacity=1;
   const got=await new Promise(r=>{clip.onended=()=>r(true);let last=-1,n=0;const w=setInterval(()=>{if(over){clearInterval(w);return r(false);}if(clip.currentTime===last){if(++n>12){clearInterval(w);r(true);}}else{n=0;last=clip.currentTime;}if(clip.ended){clearInterval(w);r(true);}},200);});
   if(over||!got)return;act=2;cancelAnimationFrame(raf);cv.style.visibility='hidden';clip.style.transition='opacity .35s ease';pill.style.opacity=0;
-  requestAnimationFrame(()=>{clip.style.opacity=0;});await window.volta.land(doReveal,()=>!over);if(!over)stop();};
+  requestAnimationFrame(()=>{clip.style.opacity=0;});
+  // from the moment the page shows, it is usable: the last drift of the camera goes on underneath
+  await window.volta.land(()=>{doReveal();cv.id='';setTimeout(()=>{if(!over)stop();},700);},()=>act===2&&!skipping);};
  const S=rt(),b1=rt(),b2=rt(),c1=rt(),c2=rt();
  const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);};
  const tri=(r)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,r?r.f:null);gl.viewport(0,0,r?r.w:cv.width,r?r.h:cv.height);gl.drawArrays(gl.TRIANGLES,0,3);};

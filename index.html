@@ -204,7 +204,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
  const O=gl.getUniformLocation(pr,'o');gl.viewport(0,0,c.width,c.height);let tx=0,ty=0,x=0,y=0,z=0,t0=performance.now(),px=9,shown=false;
  addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;tx=(e.clientX/innerWidth-.5);ty=(e.clientY/innerHeight-.5);});
  const f=n=>{requestAnimationFrame(f);if(cur!=='building'&&!busy||document.hidden)return;const s=(n-t0)/1000;if(!$('#sky')||s>2.4)z*=.975;
-  const idle=$('#sky')?0:Math.min(1,Math.max(0,s-7)/3),ax=(m?0:tx*.8)+Math.sin(s*.33)*.32*idle,ay=(m?0:ty*.8)+Math.cos(s*.27)*.22*idle;x+=(ax-x)*.06;y+=(ay-y)*.06;const q=x*.020,w=y*.010;if(Math.abs(q+w*3+z-px)<1e-5)return;px=q+w*3+z;
+  const idle=$('#sky')?0:Math.min(1,Math.max(0,s-2.4)/2),ax=(m?0:tx*.8)+Math.sin(s*.33)*.5*idle,ay=(m?0:ty*.8)+Math.cos(s*.27)*.34*idle;x+=(ax-x)*.06;y+=(ay-y)*.06;const q=x*.020,w=y*.010;if(Math.abs(q+w*3+z-px)<1e-5)return;px=q+w*3+z;
   gl.uniform3f(O,q,w,z);gl.drawArrays(gl.TRIANGLES,0,3);if(!shown){shown=true;c.style.visibility='visible';}};requestAnimationFrame(f);
 })();
 /* ── floors, traced over the official image ── */
@@ -265,7 +265,7 @@ const pano=$('#pano'),PV={};
 async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.classList.remove('on');$('#look').hidden=true;PV.run=false;$('#pins').replaceChildren();PV.pins=[];if(!def)return;
  const T3=PV.T||(PV.T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'));
  if(!PV.r){PV.r=new T3.WebGLRenderer({canvas:pano,antialias:true});PV.r.setPixelRatio(Math.min(devicePixelRatio,2));PV.s=new T3.Scene();PV.c=new T3.PerspectiveCamera(72,16/9,.1,20);PV.m=new T3.Mesh(new T3.SphereGeometry(10,96,48).scale(-1,1,1),new T3.MeshBasicMaterial());PV.s.add(PV.m);}
- const t=await new T3.TextureLoader().loadAsync(def[0]);if(tk!==PV.tk)return t.dispose();
+ const t=await new T3.TextureLoader().loadAsync(Math.min(innerWidth,innerHeight)<600?def[0].replace('/pano/','/pano/m/'):def[0]);if(tk!==PV.tk)return t.dispose();
  t.colorSpace=T3.SRGBColorSpace;t.anisotropy=8;PV.m.material.map?.dispose();PV.m.material.map=t;PV.m.material.needsUpdate=true;
  PV.lon=def[1]*360;PV.lat=def[2]||0;PV.auto=!matchMedia('(prefers-reduced-motion:reduce)').matches;PV.run=true;PV.last=performance.now();
  const w=pano.clientWidth,h=pano.clientHeight;PV.r.setSize(w,h,false);PV.c.aspect=w/h;PV.c.fov=w/h<1?85:68;PV.c.updateProjectionMatrix();

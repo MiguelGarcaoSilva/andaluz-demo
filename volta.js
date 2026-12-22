@@ -132,21 +132,29 @@ window.volta = (() => {
   /* Opening: the building turns from the rear and comes to rest on the official picture, which then takes over. */
   const arc = () => Promise.all([load(HOME).ok, ...[...Array(HOME - 3).keys()].map(i => load(i + 4).ok)]);
   async function land(reveal, alive) {
-    const B = document.getElementById('building'), ms = 3300, ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const B = document.getElementById('building'), BL = B.querySelector('.layer'), T1 = 3000, T2 = 3000, TD = 2150, OV = .075;
+    const io = (x, p) => { x = Math.min(1, Math.max(0, x)); return x < .5 ? Math.pow(2 * x, p) / 2 : 1 - Math.pow(2 - 2 * x, p) / 2; };
     const set = (el, v) => { el.style.transition = 'none'; el.classList.toggle('on', v); el.offsetWidth; el.style.transition = ''; };
-    place(); shown = -1; f = 4; draw(); set(sec, true); set(B, false); layer.style.transition = 'none';
-    const z = photo(), t0 = performance.now(); let shownB = false;
+    place(); shown = -1; f = 4; draw(); set(sec, true); set(B, false); layer.style.transition = BL.style.transition = 'none';
+    const z = photo(), cx = innerWidth / 2, cy = innerHeight / 2, t0 = performance.now(); let shownB = false;
+    BL.style.transformOrigin = (cx - st.building.ox) + 'px ' + (cy - st.building.oy) + 'px';
+    // one continuous camera: it arrives a little too close, the picture takes over while it still moves, and it drifts back into place
     await new Promise(done => (function step(now) {
-      if (alive && !alive()) return done();
-      const u = Math.min(1, Math.max(0, now - t0) / ms), e = ease(Math.min(1, u * 1.02)), k = u < .42 ? 0 : ease((u - .42) / .58), s0 = 1 + .05 * u;
-      f = 4 + (HOME - 4) * e; draw();
-      const a = [(1 - s0) * rest.w / 2, (1 - s0) * rest.h / 2, s0];
-      layer.style.transform = tf(a.map((v, i) => v + (z[i] - v) * k));
-      if (u > .93 && !shownB) { shownB = true; B.classList.add('on'); reveal && reveal(); }
-      u < 1 ? requestAnimationFrame(step) : done();
+      if (alive && !alive() || shownB && (busy || cur !== 'building')) return done();
+      const t = Math.max(0, now - t0), u = t / T1, k = io((u - .30) / .70, 2.4), s0 = 1 + .05 * Math.min(1, u);
+      f = 4 + (HOME - 4) * io(.03 + u * .97, 1.9); draw();
+      const g = 1 + OV * (t < TD ? 1 : .5 + .5 * Math.cos(Math.PI * Math.min(1, (t - TD) / (T1 + T2 - TD))));
+      const goal = [cx - rest.x + (z[0] + rest.x - cx) * g, cy - rest.y + (z[1] + rest.y - cy) * g, z[2] * g], a = [(1 - s0) * rest.w / 2, (1 - s0) * rest.h / 2, s0];
+      layer.style.transform = tf(a.map((v, i) => v + (goal[i] - v) * k));
+      BL.style.transform = `scale(${g})`;
+      if (u > .90 && !shownB) { shownB = true; B.classList.add('on'); reveal && reveal(); }
+      if (t > T1 + 1300 && sec.classList.contains('on')) set(sec, false);
+      t < T1 + T2 ? requestAnimationFrame(step) : done();
     })(t0));
-    if (alive && !alive()) { set(B, true); set(sec, false); layer.style.transform = 'none'; return; }
-    await wait(950); set(sec, false); layer.style.transform = 'none'; layer.style.transition = ''; f = HOME; shown = -1;
+    if (alive && !alive()) set(B, true);
+    set(sec, false); layer.style.transform = 'none'; layer.style.transition = ''; f = HOME; shown = -1;
+    const mine = !busy && cur === 'building';           // a floor chosen during the drift: the page is already moving this layer
+    if (mine) { BL.style.transform = 'none'; BL.offsetWidth; } BL.style.transition = ''; if (mine) BL.style.transformOrigin = '';
   }
   // leaving towards another scene is handled by the page; stop the clock when that has happened
   new MutationObserver(() => { if (!sec.classList.contains('on')) { on = false; layer.style.transition = ''; } }).observe(sec, { attributes: true, attributeFilter: ['class'] });
