@@ -232,7 +232,7 @@ photo.load=async k=>{const p=meta.panos&&meta.panos[k];if(!p||photo.tex[k]||phot
  catch(e){delete meta.panos[k];}
  delete photo.busy[k];};
 /* 360s whose doors still differ from the walk stay out until they are rendered from this same model */
-const WAIT=['Sala','Jantar','Cozinha','Suite','WC serviço','Quarto 2','Quarto 3','Varanda'];
+const WAIT=['Sala','Jantar','Cozinha','Suite','Quarto 2','Quarto 3','Varanda'];
 photo.step=(dt,moving)=>{if(meta.panos&&!photo.trim){photo.trim=1;meta.panos={...meta.panos};for(const k of WAIT)delete meta.panos[k];}const M=meta.panos;if(!M||Q.get('foto')==='0')return;const P=camera.position;photo.still=moving?0:photo.still+dt;
  if(M[lastRoom])photo.load(lastRoom);let k=null;
  if(!moving&&photo.still>.25){k=photo.cur;if(!k){let bd=.95;for(const n in M){if(n!==lastRoom&&!(n==='Jantar'&&lastRoom==='Sala')&&!(n==='Sala'&&lastRoom==='Jantar')&&!(n==='Closet'&&lastRoom==='Suite'))continue;const d=Math.hypot(M[n].pos[0]-P.x,M[n].pos[2]-P.z);if(d<bd){bd=d;k=n;}}}}
