@@ -130,11 +130,10 @@ html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .sh
 <section class="scene" id="flat" aria-label="Apartamento T3 visto de cima"><div class="layer"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Apartamento T3 visto de cima, sem teto"><img class="night" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="flatlive" aria-hidden="true" style="visibility:hidden;pointer-events:none"></canvas></div></section>
 <section class="scene" id="roof" aria-label="Rooftop"><div class="layer"><img src="renders/rooftop_deck_oficial.jpg" alt="Deck, piscina e pavilhão do rooftop"><canvas data-deep="renders/rooftop_deck_prof.png" data-water="0.51,0.79,0.505,0.572" aria-hidden="true"></canvas></div></section>
 <section class="scene" id="topo" aria-label="Rooftop visto de cima"><div class="layer"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Rooftop visto de cima, sem cobertura"><img class="night" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas aria-hidden="true" style="visibility:hidden;pointer-events:none"></canvas></div></section>
-<section class="scene" id="rua" aria-label="Rua"><div class="layer"><img src="renders/ext_entrada.jpg" alt="Entrada do edifício vista da rua"><canvas data-deep="renders/ext_entrada_prof.png" aria-hidden="true"></canvas></div></section>
 <div class="shade"></div>
 <header>
  <button class="brand" id="home" aria-label="Voltar ao edifício">Andaluz Residence<small>Santarém</small></button>
- <nav aria-label="Zonas"><button data-go="building">Edifício</button><button data-go="flat">Apartamento</button><button data-go="roof">Rooftop</button><button data-go="rua">Rua</button></nav>
+ <nav aria-label="Zonas"><button data-go="building">Edifício</button><button data-go="flat">Apartamento</button><button data-go="roof">Rooftop</button></nav>
  <a class="pill" href="https://casimiroecoelho.com/portefolio/andaluz/" target="_blank" rel="noopener">Projeto oficial</a>
 </header>
 <div id="floors" role="group" aria-label="Escolher piso"></div>
@@ -173,7 +172,6 @@ const PANOS={'Closet':['renders/pano/closet_g.jpg',0.665,-3.0],'Quarto 3':['rend
 const SCENES={
  volta:{w:1920,h:1080,fx:.5,fy:.5,h1:'Rode o edifício',p:'Arraste para ver todos os lados. Toque num piso para entrar.',pts:[]},
  topo:{w:3200,h:1800,fx:.5,fy:.5,h1:'O rooftop visto de cima',p:'Jardim, ginásio, convívio, deck e piscina. Toque num ponto para ver.',pts:[]},
- rua:{w:2560,h:1636,fx:.5,fy:.5,h1:'A chegada a casa',p:'A entrada do edifício, vista da rua.',pts:[]},
  building:{w:2560,h:1821,fx:innerWidth<760?.64:.42,fy:.3,h1:'Escolha o seu piso',p:'Os T3 já se podem visitar. Os T4, do lado esquerdo, chegam em breve.'},
  flat:{w:1920,h:1080,fx:.5,fy:.5,h1:'',p:'',pts:[]},
  roof:{w:2560,h:1636,fx:.62,fy:.5,h1:'O rooftop',p:'Deck, piscina, jardim e convívio. Toque num ponto para ver.',
@@ -260,7 +258,7 @@ async function go(k,F,push=true){if(k===cur||busy)return;if(k==='volta'||cur==='
  else{T(from,'scale(1.25)','50% 50%');await wait(300);$('#'+from).classList.remove('on');T(k,'none');$('#'+k).classList.add('on');}
  cur=k;document.body.dataset.s=k;copy(k);marks();if(push)history.pushState({k,floor},'','#'+k);
  await wait(1100);$('#'+k).classList.add('ready');tools();busy=false;}
-function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=!f;$('#lt').hidden=!f||!hasMeio;$('#sun').hidden=!(t||f&&hasNight);if(r)poolLoad();$('#above').hidden=f||cur==='rua';if(cur==='rua')$('#tools').hidden=true;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
+function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=!f;$('#lt').hidden=!f||!hasMeio;$('#sun').hidden=!(t||f&&hasNight);if(r)poolLoad();$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
 let hasNight=false;
 function sunTo(v){for(const id of ['#flat','#topo']){$(id+' .night').style.opacity=v;$(id+' canvas').dataset.night=v;}}
 $('#above').onclick=()=>go({roof:'topo',topo:'roof',building:'volta',volta:'building'}[cur]);
