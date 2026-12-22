@@ -321,7 +321,7 @@ async function go(k,F,push=true){if(busy){queued=[k,F,push];return;}if(k===cur)r
  cur=k;document.body.dataset.s=k;copy(k);marks();if(push)history.pushState({k,floor},'','#'+k);
  await wait(1100);if(k!=='building')perto(F,0);$('#'+k).classList.add('ready');tools();busy=false;flush();if(k==='topo'&&hasCapa&&!capaAuto)setTimeout(()=>{if(cur==='topo'&&!capaAuto){capaAuto=true;capa(true);}},700);}
 /* free walk on the roof: on when rooms/rooftop.json is the new model */
-const ROOF_WALK=false;
+const ROOF_WALK=true;
 function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=$('#mapaB').hidden=!f;if(!f)mapa.classList.remove('on');$('#lt').hidden=!f||!hasMeio;$('#sun').hidden=!(t||f&&hasNight);if(r)poolLoad();$('#capaB').hidden=!(t&&hasCapa);$('#walkR').hidden=!(ROOF_WALK&&(r||t));$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
 let hasNight=false;
 let hasCapa=false,capaAuto=false;

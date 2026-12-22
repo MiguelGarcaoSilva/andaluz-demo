@@ -48,7 +48,7 @@
 <div id="load"><div><span>A abrir a casa</span><b><i></i></b></div></div><div id="fade"></div>
 <div id="help">Arraste para olhar · clique no chão para andar · WASD / setas</div>
 <div id="ui"></div><div id="chips"></div><div id="toptip">Arraste para rodar · clique numa divisão para entrar</div><div id="where"></div><div id="joy"><i></i></div>
-<script>{const q=new URLSearchParams(location.search);const R=q.get('room')||'',V_=innerHeight>innerWidth*1.2?'_v':'';if(R==='rooftop')document.getElementById('load').style.backgroundImage=`linear-gradient(rgba(18,16,14,.35),rgba(18,16,14,.35)),url(renders/tour/roof_dia${V_}.jpg)`;if(R==='apt')document.getElementById('load').style.backgroundImage=`linear-gradient(rgba(18,16,14,.35),rgba(18,16,14,.35)),url(renders/tour/apt_${q.get('tipo')==='meio'?'meio_':''}dia${innerHeight>innerWidth*1.2?'_v':''}.jpg)`;}</script>
+<script>{const q=new URLSearchParams(location.search);const R=q.get('room')||'',V_=innerHeight>innerWidth*1.2?'_v':'';if(R==='rooftop'){document.querySelector('#load span').textContent='A abrir o rooftop';document.getElementById('toptip').textContent='Arraste para rodar · clique numa zona para entrar';}if(R==='rooftop')document.getElementById('load').style.backgroundImage=`linear-gradient(rgba(18,16,14,.35),rgba(18,16,14,.35)),url(renders/tour/roof_dia${V_}.jpg)`;if(R==='apt')document.getElementById('load').style.backgroundImage=`linear-gradient(rgba(18,16,14,.35),rgba(18,16,14,.35)),url(renders/tour/apt_${q.get('tipo')==='meio'?'meio_':''}dia${innerHeight>innerWidth*1.2?'_v':''}.jpg)`;}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -64,6 +64,18 @@ const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';co
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(hover:none)').matches?1.6:2));renderer.setSize(innerWidth,innerHeight);
 const EYE={'Entrada':.35,'Distribuição':.4,'Estendal':.4,'Ginásio':.77,'Sala de convívio':.77};let eye=0,eyeT=0,eyeSnap=true;
+/* the roof gets the same colour grade as its 360s (fonte/tom_rooftop.py): full outdoors, half in the bright glazed rooms, which are known by their higher exposure */
+if(ROOM==='rooftop'&&Q.get('tom')!=='0'){const C=THREE.ShaderChunk;C.colorspace_pars_fragment+=`
+float gC(float x){const float X[9]=float[9](0.,.08,.2,.35,.5,.65,.8,.92,1.),Y[9]=float[9](0.,.046,.140,.262,.410,.578,.765,.91,1.);for(int i=0;i<8;i++)if(x<X[i+1])return mix(Y[i],Y[i+1],(x-X[i])/(X[i+1]-X[i]));return 1.;}
+vec3 gradeRoof(vec3 a,float k){a=clamp(a,0.,1.);const vec3 W=vec3(.2126,.7152,.0722);float L=dot(a,W),mx=max(max(a.r,a.g),max(a.b,1e-4));vec3 o=a*gC(L)/max(L,1e-4);
+ float d=(a.r-a.b)/mx,blue=smoothstep(.10,.34,-d)*smoothstep(.25,.5,a.b),warm=smoothstep(.12,.4,d),cop=smoothstep(.48,.62,d)*smoothstep(.3,.5,a.r);
+ o=mix(o,mix(vec3(L),a,.80)*vec3(1.0,1.02,1.10),cop);float N=dot(o,W);o=N+(o-N)*(1.10+.30*blue+.20*warm*(1.-cop)-.06*cop);o*=1.-blue*vec3(.17,.05,0.);return mix(a,clamp(o,0.,1.),k);}`;
+ C.colorspace_fragment+=`
+#ifdef TONE_MAPPING
+ gl_FragColor.rgb=gradeRoof(gl_FragColor.rgb,mix(1.,.5,smoothstep(1.2,1.9,toneMappingExposure)));
+#else
+ gl_FragColor.rgb=gradeRoof(gl_FragColor.rgb,1.);
+#endif`;}
 renderer.toneMapping=THREE.AgXToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,3000);
 const pmrem=new THREE.PMREMGenerator(renderer);const TL=new THREE.TextureLoader();
@@ -73,7 +85,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(900,32,16),new THREE.ShaderMat
  vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'varying vec3 d;void main(){float y=normalize(d).y;vec3 h=vec3(.91,.93,.93),z=vec3(.36,.56,.79),g=vec3(.74,.73,.70);vec3 c=y>0.?mix(h,z,pow(min(y*1.25,1.),.62)):mix(h,g,min(-y*6.,1.));gl_FragColor=vec4(c,1.);}'}));
 sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
-const lmMats=new Map();let meta,yaw=0,pitch=0,target=null,floorMeshes=[];const keys={};
+const AGUA={value:0},C_LM=THREE.ShaderChunk.lights_fragment_maps;const lmMats=new Map();let meta,yaw=0,pitch=0,target=null,floorMeshes=[];const keys={};
 async function load(room){
  meta=await (await fetch(BASE+room+'.json')).json();
  renderer.toneMappingExposure=Math.pow(2,meta.exposure||0);
@@ -119,6 +131,17 @@ ${p&&b?'vec3 q=clamp(vMW,mA+.001,mB-.001),iR=1./(abs(R)+1e-5)*sign(R+1e-9);vec3 
   o.material=Array.isArray(o.material)?out:out[0];
   if(o.geometry.boundingBox===null)o.geometry.computeBoundingBox();
   floorMeshes.push(o);});
+ // the pool moves: the net of light on the floor sways with the depth of the water, small waves catch the sky
+ if(ROOM==='rooftop'){const seen=new Set(),dens=g=>{const P=g.attributes.position,U=g.attributes.uv1,I=g.index;if(!U)return 0;const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();let S=0,T=0;const n=Math.min(I?I.count:P.count,3000);for(let i=0;i+2<n;i+=3){const q=[0,1,2].map(k=>I?I.getX(i+k):i+k);a.fromBufferAttribute(P,q[0]);b.fromBufferAttribute(P,q[1]).sub(a);c.fromBufferAttribute(P,q[2]).sub(a);S+=b.cross(c).length();const x=U.getX(q[0]),y=U.getY(q[0]);T+=Math.abs((U.getX(q[1])-x)*(U.getY(q[2])-y)-(U.getX(q[2])-x)*(U.getY(q[1])-y));}return S?Math.sqrt(T/S):0;};
+  g.scene.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const m=o.material,n=m.name||'';if(seen.has(m)||!/Mosaic(Child|Deep|Mid|Plateau)|^Water/.test(n))return;seen.add(m);const W=/^Water/.test(n),d=W?0:dens(o.geometry);if(!W&&!d)return;
+   m.onBeforeCompile=q=>{q.uniforms.tW=AGUA;q.vertexShader='varying vec3 vWp;\n'+q.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');q.fragmentShader='uniform float tW;varying vec3 vWp;\n'+q.fragmentShader;
+    if(W)q.fragmentShader=q.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{vec2 p=vWp.xz;float t=tW;vec2 g=vec2(cos(p.x*5.1+p.y*2.3+t*1.7)+.7*cos(p.x*9.7-p.y*6.1-t*2.3)+.5*cos(p.x*17.+p.y*11.+t*3.1),cos(p.y*4.7-p.x*2.9-t*1.5)+.7*cos(p.y*10.3+p.x*5.3+t*2.1)+.5*cos(p.y*19.-p.x*8.-t*2.9));
+float far=1./(1.+length(vViewPosition)*.12);normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz*.030*far);}`);
+    else q.fragmentShader=q.fragmentShader.replace('#include <lights_fragment_maps>',C_LM.replace('texture2D( lightMap, vLightMapUv )','luzAgua()')).replace('void main() {',`vec4 luzAgua(){vec2 w=vec2(sin(vWp.z*2.7+tW*1.15)+sin(vWp.x*2.1+vWp.z*1.6-tW*.95)+.5*sin(vWp.z*6.1-tW*1.9),sin(vWp.x*2.5-tW*1.05)+sin(vWp.z*1.9-vWp.x*1.3+tW*.85)+.5*sin(vWp.x*5.7+tW*1.7))*${(d*.032).toFixed(7)};
+vec4 a=texture2D(lightMap,vLightMapUv),b=texture2D(lightMap,vLightMapUv+w),e=texture2D(lightMap,vLightMapUv+w*1.8);float k=min(min(b.g,e.g),b.b)/max(a.g,.01);return mix(a,b,smoothstep(.42,.62,k));}
+void main() {`);};
+   m.customProgramCacheKey=()=>'agua'+n+d.toFixed(6);m.needsUpdate=true;});}
  // sheers: seen along the pleat there is more cloth in the way, so folds read as folds
  // tree crown: light reaches the outer leaves, the inside stays dark
  {const crown=[],B=new THREE.Box3();g.scene.traverse(o=>{if(!o.isMesh)return;const n=o.material.name||'';
@@ -128,6 +151,7 @@ ${p&&b?'vec3 q=clamp(vMW,mA+.001,mB-.001),iR=1./(abs(R)+1e-5)*sign(R+1e-9);vec3 
    if(/^ClosetGlass(\.001)?$/.test(n)){o.material.opacity=.27;o.material.color.set(0x3a2f26);}});
   if(crown.length){const C=B.getCenter(new THREE.Vector3()),R=B.getSize(new THREE.Vector3()).multiplyScalar(.5),v=new THREE.Vector3();for(const o of crown){const p=o.geometry.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).sub(C).divide(R);const d=Math.min(1,v.length()),k=(.15+.52*Math.pow(d,2.2))*(1-.30*Math.max(-1,Math.min(1,v.x)))*(1+.16*v.y);c[i*3]=k;c[i*3+1]=k*.96;c[i*3+2]=k*.86;}
     o.geometry.setAttribute('color',new THREE.BufferAttribute(c,3));o.material.vertexColors=true;o.material.needsUpdate=true;}}}
+ if(ROOM==='rooftop'){const v=(meta.viewpoints||[]).find(v=>v.name==='Jardim');if(v)v.look=[v.pos[0]-1.9,1.35,v.pos[2]+2.3];}
  /* curved steps are made of small rectangles: a little overlap closes the gaps between treads */
  if(ROOM==='rooftop'){const H=[...new Set((meta.walk||[]).map(r=>r[4]??0))].sort((a,b)=>a-b),top=H[H.length-1];for(const r of meta.walk)if(r[4]>0&&r[4]<top){r[0]-=.12;r[1]-=.06;r[2]+=.12;r[3]+=.06;}}
  scene.add(g.scene);photo.world=g.scene;doors.set(g.scene);
@@ -273,16 +297,17 @@ function bounds(){const W=meta.walk||[];let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,y=1e9;
 function orbitPose(){const o=orb;return new THREE.Vector3(o.c.x+o.r*Math.cos(o.el)*Math.sin(o.az),o.c.y+o.r*Math.sin(o.el),o.c.z+o.r*Math.cos(o.el)*Math.cos(o.az));}
 function orbitQuat(){const m=new THREE.Matrix4().lookAt(orbitPose(),orb.c,new THREE.Vector3(0,1,0));return new THREE.Quaternion().setFromRotationMatrix(m);}
 // in the overview, hide what lies outside the walkable footprint (neighbours, street) so only this flat/rooftop reads
-let outside=null;function setOutside(hide){sidePlane.constant=hide&&ROOM==='apt'?.2:NOCUT;scene.traverse(o=>{if(o.userData&&o.userData.viz)o.visible=!hide;});const B=bounds(),W=meta.walk||[];if(!W.length)return;
+let outside=null;function setOutside(hide){sidePlane.constant=hide&&ROOM==='apt'?.2:NOCUT;scene.traverse(o=>{if(o.userData&&o.userData.viz||ROOM==='rooftop'&&/Backdrop/.test(o.name))o.visible=!hide;});const B=bounds(),W=meta.walk||[];if(!W.length)return;
  if(!outside){outside=[];const x0=Math.min(...W.flatMap(r=>[r[0],r[2]]))-1.5,x1=Math.max(...W.flatMap(r=>[r[0],r[2]]))+1.5,z0=Math.min(...W.flatMap(r=>[r[1],r[3]]))-1.5,z1=Math.max(...W.flatMap(r=>[r[1],r[3]]))+1.5;
-  const bb=new THREE.Box3();scene.traverse(o=>{if(!o.isMesh)return;bb.setFromObject(o);if(bb.max.x<x0||bb.min.x>x1||bb.max.z<z0||bb.min.z>z1||bb.max.y<B.y-1)outside.push(o);});}
+  const bb=new THREE.Box3();scene.traverse(o=>{if(!o.isMesh||/Mosaic|Water/.test(o.material.name||'')||ROOM==='rooftop'&&/piscina/.test(o.name))return;bb.setFromObject(o);if(bb.max.x<x0||bb.min.x>x1||bb.max.z<z0||bb.min.z>z1||bb.max.y<B.y-1)outside.push(o);});}
  for(const o of outside)o.visible=!hide;}
 let before=null;function backIn(){if(mode!=='top')return;const v=before||meta.spawn;enterAt(new THREE.Vector3(v.pos[0],0,v.pos[2]),v.look);}
 addEventListener('keydown',e=>{if(e.key==='Escape')backIn();});addEventListener('pageshow',e=>{if(e.persisted)document.getElementById('fade').style.opacity=0;});
-function startTop(instant){if(mode==='walk'){const c=camera.position;before={pos:c.toArray(),look:[c.x-Math.sin(yaw),c.y+Math.tan(pitch),c.z-Math.cos(yaw)]};}{const b=document.getElementById('back');if(b)b.textContent='← Voltar à casa';}path=null;photo.o=0;photo.cur=null;photo.mesh.visible=false;photo.world.visible=true;document.body.classList.remove('foto');const B=bounds();setOutside(true);
+function startTop(instant){if(mode==='walk'){const c=camera.position;before={pos:c.toArray(),look:[c.x-Math.sin(yaw),c.y+Math.tan(pitch),c.z-Math.cos(yaw)]};}{const b=document.getElementById('back');if(b)b.textContent=ROOM==='rooftop'?'← Voltar ao rooftop':'← Voltar à casa';}path=null;photo.o=0;photo.cur=null;photo.mesh.visible=false;photo.world.visible=true;document.body.classList.remove('foto');const B=bounds();setOutside(true);
  const cut=B.y+(meta.cut||2.25);clipPlane.constant=cut+(meta.lift||3.5);lift={from:clipPlane.constant,to:cut,t:-.35};
  if(BG===null)BG=scene.background;scene.background=new THREE.Color(0x1a1b1f);
- orb={c:new THREE.Vector3(B.cx,B.y,B.cz),az:orb?orb.az:yaw+Math.PI*.15,el:instant?.5:1.12,r:((B.ext*.84+3.6)*(innerWidth<innerHeight?1.45:1))*(instant?1.35:1),r1:(B.ext*.84+3.6)*(innerWidth<innerHeight?1.45:1),auto:true};
+ const tall=innerWidth<innerHeight,RT=ROOM==='rooftop',K=RT?(tall?1.08:.64):tall?2:1;if(RT&&meta.plan){const p=meta.plan;B.cx=(p.x0+p.x1)/2;B.cz=(p.z0+p.z1)/2;B.ext=p.z1-p.z0;}
+ orb={c:new THREE.Vector3(B.cx,B.y,B.cz),az:orb?orb.az:RT?(tall?0:Math.PI/2):yaw+Math.PI*.15,el:instant?.5:1.12,r:((B.ext*.84+3.6)*K)*(instant?1.35:1),r1:(B.ext*.84+3.6)*K,auto:!RT};
  document.body.classList.add('top');target=null;
  if(instant){mode='top';camera.position.copy(orbitPose());camera.quaternion.copy(orbitQuat());}
  else flyTo(orbitPose(),orbitQuat(),1.6,false,()=>mode='top');}
@@ -344,7 +369,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
    if(camera.position.distanceTo(target.p)<.01&&target.t>=1)target=null;}
   {const C=camera.position,E=floorY(C.x,C.z,y0-(meta.eye||1.6))+(meta.eye||1.6);if(mv||path&&path.s<path.len||target||!photo.cur&&Math.abs(E-y0)>.004)C.y=y0+(E-y0)*(1-Math.exp(-dt*6));}
   photo.step(dt,!!(f||s||mv||target||path&&path.s<path.len));}
- if(mode==='walk'){const g=EYE[lastRoom]||0,n=performance.now(),d=Math.min(.1,(n-eyeT)/1000);eyeT=n;eye+=(g-eye)*(eyeSnap?1:1-Math.exp(-d*2.6));eyeSnap=false;renderer.toneMappingExposure=Math.pow(2,(meta&&meta.exposure||0)+eye);camera.rotation.set(pitch,yaw,0,'YXZ');}doors.step(Math.min(.05,(performance.now()-(doors.t||0))/1000));doors.t=performance.now();sky.visible=mode==='walk'||clipPlane.constant>=NOCUT;sky.position.copy(camera.position);renderer.render(scene,camera);hud();placeChips();});
+ if(mode==='walk'){const g=EYE[lastRoom]||0,n=performance.now(),d=Math.min(.1,(n-eyeT)/1000);eyeT=n;eye+=(g-eye)*(eyeSnap?1:1-Math.exp(-d*2.6));eyeSnap=false;renderer.toneMappingExposure=Math.pow(2,(meta&&meta.exposure||0)+eye);camera.rotation.set(pitch,yaw,0,'YXZ');}doors.step(Math.min(.05,(performance.now()-(doors.t||0))/1000));doors.t=performance.now();sky.visible=mode==='walk'||clipPlane.constant>=NOCUT;sky.position.copy(camera.position);AGUA.value=performance.now()/1000%3600;renderer.render(scene,camera);hud();placeChips();});
 fetch(BASE+ROOM+'.json',{cache:'no-store'}).then(r=>{if(!r.ok||!(r.headers.get('content-type')||'').includes('json')){location.replace('index.html#flat');return;}
  load(ROOM).catch(e=>{document.getElementById('load').innerHTML='<div style="text-align:center;line-height:2;letter-spacing:0;text-transform:none">Não foi possível abrir a vista 3D.<br><a style="color:#fff" href="index.html">Voltar ao edifício</a></div>';console.error(e);});}).catch(()=>location.replace('index.html#flat'));
 </script>
