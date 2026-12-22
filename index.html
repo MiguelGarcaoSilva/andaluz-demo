@@ -153,7 +153,7 @@ const ROOMS={
 /* labels inside a 360: text, x and y as fractions of the panorama */
 const PINS={'Cozinha':[['Arca',0.5539,0.4641],['Frigorífico',0.5687,0.5451],['Placa',0.6836,0.6374],['Exaustor',0.6885,0.5007],['Lava-louça',0.8133,0.6465],['Máquina da louça',0.7915,0.7644],['Forno',0.9059,0.6193],['Micro-ondas',0.9059,0.5121]]};
 /* passages between 360s: destination, x and y as fractions of the panorama */
-const GOTO={"Deck":[["Piscina",0.5395,0.5172],["Convívio",0.0099,0.5221]],"Piscina":[["Deck",0.026,0.5558]],"Jardim":[["Ginásio",0.0833,0.5153]],"Convívio":[["Deck",0.0958,0.5026],["Ginásio",0.5826,0.5199]],"Ginásio":[["Convívio",0.3834,0.5199],["Jardim",0.8931,0.5153]]};
+const GOTO={"Deck":[["Piscina",0.5482,0.5165],["Convívio",0.0099,0.5221]],"Piscina":[["Deck",0.026,0.5558]],"Jardim":[["Ginásio",0.1408,0.5295]],"Convívio":[["Deck",0.0958,0.5026],["Ginásio",0.5826,0.5199]],"Ginásio":[["Convívio",0.3834,0.5199],["Jardim",0.8386,0.528]]};
 const PANOS={'Jardim':['renders/pano/rooftop-jardim.jpg',0.57,-5.0],'Deck':['renders/pano/rooftop-deck.jpg',0.51,-3.0],'Ginásio':['renders/pano/rooftop-ginasio.jpg',0.59,-4.0],'Convívio':['renders/pano/rooftop-convivio.jpg',0.3,-4.0],'Piscina':['renders/pano/rooftop-piscina.jpg',0.52,-9.0],'Cozinha':['renders/pano/cozinha_v12.jpg',0.545,-5.0],'Varanda':['renders/pano/varanda.jpg',0.76,-5.0],'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
 const SCENES={
  topo:{w:3200,h:1800,fx:.5,fy:.5,h1:'O rooftop visto de cima',p:'Jardim, ginásio, convívio, deck e piscina. Toque num ponto para ver.',pts:[]},
@@ -290,7 +290,7 @@ $('#sun input').oninput=e=>sunTo(e.target.value/100);
  const RO=['Deck','Piscina','Jardim','Convívio','Ginásio'];SCENES.roof.pts.sort((p,q)=>RO.indexOf(p.n)-RO.indexOf(q.n));points('flat');points('roof');
  const RV=innerHeight>innerWidth*1.2?'_v':'';$('#topo img').src=`renders/tour/roof_dia${RV}.jpg`;$('#topo .night').src=`renders/tour/roof_noite${RV}.jpg`;if(RV){SCENES.topo.w=1350;SCENES.topo.h=2400;}
  const RJ=await fetch(`renders/tour/roof_pontos${RV}.json`).then(r=>r.json()).catch(()=>[]);SCENES.topo.pts=SCENES.roof.pts.map(p=>{const q=RJ.find(z=>z.name===p.n);return q&&{...p,x:q.x,y:q.y};}).filter(Boolean);points('topo');
- {const c=$('#topo canvas'),lv=()=>{c.dataset.deep='renders/tour/roof_mapa.png';c.dataset.gain='.35';window.vivo&&vivo(c);};document.readyState==='complete'?lv():addEventListener('load',lv);}relayout();copy('building');marks();
+ {const c=$('#topo canvas'),lv=()=>{c.dataset.deep=`renders/tour/roof_mapa${RV}.png`;c.dataset.gain='.22';window.vivo&&vivo(c);};document.readyState==='complete'?lv():addEventListener('load',lv);}relayout();copy('building');marks();
  $('#floorSel').value=floor;const h=location.hash.slice(1);history.replaceState({k:SCENES[h]?h:'building',floor},'');if(h!=='building'&&SCENES[h])go(h,null,false);window.__tour={go,choose,FL,openCard,closeCard,show,SCENES,ready:true};
 })();
 </script>
