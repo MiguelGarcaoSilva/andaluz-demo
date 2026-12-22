@@ -35,6 +35,8 @@ body.arrive header,body.arrive #foot,body.arrive #floors{animation:seen .9s 4.9s
 @keyframes seen{from{opacity:0}to{opacity:1}}
 /* floors on the building */
 polygon{fill:rgba(255,255,255,0);stroke:rgba(255,255,255,0);stroke-width:3;cursor:pointer;transition:fill .25s,stroke .25s}
+polygon.soon{cursor:default}
+polygon.soon.hov{fill:rgba(20,18,15,.38)!important;stroke:rgba(255,255,255,.55)!important;stroke-dasharray:10 9}
 polygon.hov{fill:rgba(255,226,196,.26);stroke:rgba(255,255,255,.95)}
 /* chrome */
 header{position:fixed;z-index:5;left:28px;right:28px;top:22px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;pointer-events:none}
@@ -193,7 +195,7 @@ const ROOMS={
 const PANOS={'Cozinha':['renders/pano/cozinha_v11.jpg',.86,-12],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
 const SCENES={
  rua:{w:2560,h:1636,fx:.5,fy:.5,h1:'A chegada a casa',p:'A entrada do edifício, vista da rua.',pts:[]},
- building:{w:2560,h:1821,fx:.42,fy:.3,h1:'Escolha o seu piso',p:'Toque num piso do edifício ou suba ao rooftop.'},
+ building:{w:2560,h:1821,fx:innerWidth<760?.64:.42,fy:.3,h1:'Escolha o seu piso',p:'Os T3 já se podem visitar. Os T4, do lado esquerdo, chegam em breve.'},
  flat:{w:1920,h:1080,fx:.5,fy:.5,h1:'',p:'T3 tipo, cerca de 150 m². Toque num ponto para ver a divisão.',pts:[]},
  roof:{w:2560,h:1636,fx:.62,fy:.5,h1:'O rooftop',p:'Deck, piscina, convívio e jardim. Toque num ponto para ver.',
   pts:[{n:'Convívio',x:.13,y:.42,c:['renders/rooftop_convivio.jpg','Zona de estar envidraçada, com o ginásio ao lado.',null,1]},{n:'Ginásio',x:.30,y:.55,c:['renders/rooftop_ginasio.jpg','Ginásio envidraçado, ao lado do convívio.',null,1]},{n:'Jardim',x:.92,y:.40,c:['renders/rooftop_jardim.jpg','Lavanda e oliveiras no topo norte.',null,1]}]}};
@@ -232,17 +234,26 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 /* ── floors, traced over the official image ── */
 const K=2560/2283,XD=[260,1050,1550,2050],LV_L=[150,325,490,660,835,1010,1185,1360,1500],LV_R=[622,702,778,855,935,1015,1095,1175,1239];
 const line=i=>{const L=LV_L[i],R=LV_R[i],m=L+10;return [L,m,m+(R-m)*.42,R];};
-const P=ys=>XD.map((x,j)=>[x*K,ys[j]*K]);
+/* The T4s fill the left end of the building (block A): shown, but not open, because there is no plan for them yet.
+   XS is the pier between block A and block B on the avenue side. */
+const XS=1573,yS=l=>l[2]+(l[3]-l[2])*(XS-1550)/500;
 const FL=[8,7,6,5,4,3,2,1,0].map(f=>({f,n:f===8?'Rooftop':f===0?'Rés-do-chão':f+'.º piso',t:f===8?'piscina e convívio':f===0?'T2, planta em breve':'T3 para visitar'}));
-let floor=4,busy=false,cur='building';
+const SOON=[];let floor=4,busy=false,cur='building';
 for(const F of FL){const a=F.f===8?[85,95,345,590]:line(7-F.f),b=F.f===8?line(0):line(8-F.f);
- F.c=[XD[1]*K,(a[1]+b[1])/2*K];
- const p=document.createElementNS('http://www.w3.org/2000/svg','polygon');p.setAttribute('points',[...P(a),...P(b).reverse()].map(q=>q.map(v=>v.toFixed(1)).join()).join(' '));$('#building svg').append(p);
+ const split=F.f>0&&F.f<8,xm=split?(XS+2050)/2:XD[1],at=l=>split?(yS(l)+l[3])/2:l[1];
+ F.c=[xm*K,(at(a)+at(b))/2*K];
+ const poly=q=>{const p=document.createElementNS('http://www.w3.org/2000/svg','polygon');p.setAttribute('points',q.map(([x,y])=>(x*K).toFixed(1)+','+(y*K).toFixed(1)).join(' '));$('#building svg').append(p);return p;};
+ let p;
+ if(split){p=poly([[XS,yS(a)],[2050,a[3]],[2050,b[3]],[XS,yS(b)]]);
+  const s4=poly([[XD[0],a[0]],[XD[1],a[1]],[1550,a[2]],[XS,yS(a)],[XS,yS(b)],[1550,b[2]],[XD[1],b[1]],[XD[0],b[0]]]);s4.classList.add('soon');
+  const G={n:F.n,t:'T4, disponível em breve',c:[900*K,(a[1]+b[1])/2*K],els:[s4],soon:1};SOON.push(G);
+  s4.addEventListener('pointerenter',()=>hover(G));s4.addEventListener('pointerleave',()=>hover(null));s4.addEventListener('click',()=>{if(moved<6){hover(G);say(F.n+', T4','Os T4 ficam deste lado do edifício e vão estar disponíveis em breve. Do lado direito já pode visitar os T3.');}});}
+ else p=poly([...XD.map((x,j)=>[x,a[j]]),...XD.map((x,j)=>[x,b[j]]).reverse()]);
  const b2=document.createElement('button');b2.textContent=F.f===0?'R/C':F.n;$('#floors').append(b2);F.els=[p,b2];
  for(const el of F.els){el.addEventListener('pointerenter',()=>hover(F));el.addEventListener('pointerleave',()=>hover(null));el.addEventListener('click',()=>{if(moved<6)choose(F);});}
  b2.addEventListener('focus',()=>hover(F));
  if(F.f>0&&F.f<8)$('#floorSel').append(new Option(F.n,F.f));}
-function hover(F){for(const G of FL)for(const e of G.els)e.classList.toggle('hov',G===F);const t=$('#tag');
+function hover(F){for(const G of [...FL,...SOON])for(const e of G.els)e.classList.toggle('hov',G===F);const t=$('#tag');
  if(!F||cur!=='building'||busy){t.style.opacity=0;return;}
  const b=box('building');t.textContent=F.n+' · '+F.t;t.style.left=Math.max(120,Math.min(innerWidth-120,st.building.ox+F.c[0]*b.s))+'px';t.style.top=st.building.oy+F.c[1]*b.s+'px';t.style.opacity=1;}
 function choose(F){if(F.f===0){say('Rés-do-chão','Seis apartamentos T2. Planta disponível brevemente.');return;}
