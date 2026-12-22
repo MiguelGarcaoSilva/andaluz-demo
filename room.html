@@ -55,7 +55,7 @@ THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.re
 THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;','vec3 lmE = lightMapTexel.rgb; lmE*=lmE; lmE*=lmE; vec3 lightMapIrradiance = lmE * lightMapIntensity;');
 // AgX "Medium High Contrast" look, as in the Cycles stills (log contrast 1.2, pivot 0.4)
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );','color = agxDefaultContrastApprox( clamp( ( color - 0.4 ) * 1.2 + 0.4, 0.0, 1.0 ) );');
-const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const BASE='rooms/',TIPO=Q.get('tipo')==='meio'?'meio':'ponta';
+const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const SMALL=matchMedia('(hover:none)').matches,BASE='rooms/',TIPO=Q.get('tipo')==='meio'?'meio':'ponta';
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(hover:none)').matches?1.6:2));renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.AgXToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
@@ -71,10 +71,12 @@ const lmMats=new Map();let meta,yaw=0,pitch=0,target=null,floorMeshes=[];const k
 async function load(room){
  meta=await (await fetch(BASE+room+'.json')).json();
  renderer.toneMappingExposure=Math.pow(2,meta.exposure||0);
- const lms=await Promise.all((meta.lightmaps||[]).map(l=>TL.loadAsync(BASE+l.file).then(t=>{t.flipY=false;t.channel=1;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;return t;})));
- if(meta.env){const e=await TL.loadAsync(BASE+meta.env);e.mapping=THREE.EquirectangularReflectionMapping;e.colorSpace=THREE.SRGBColorSpace;scene.environment=pmrem.fromEquirectangular(e).texture;}
+ const lms=await Promise.all((meta.lightmaps||[]).map(l=>(SMALL?TL.loadAsync(BASE+'m/'+l.file).catch(()=>TL.loadAsync(BASE+l.file)):TL.loadAsync(BASE+l.file)).then(t=>{t.flipY=false;t.channel=1;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;return t;})));
+ // soft reflections need little: a small copy feeds the filter, the full picture stays for the mirrors only
+ const soft=t=>{const c=document.createElement('canvas'),w=Math.min(SMALL?512:1024,t.image.width);c.width=w;c.height=w/2;c.getContext('2d').drawImage(t.image,0,0,w,w/2);const q=new THREE.CanvasTexture(c);q.mapping=THREE.EquirectangularReflectionMapping;q.colorSpace=THREE.SRGBColorSpace;const r=pmrem.fromEquirectangular(q).texture;q.dispose();return r;};
+ if(meta.env)scene.environment=soft(await TL.loadAsync(BASE+meta.env));
  // reflections per room: closed rooms must not mirror the living room or the sky
- const envs={},envTex={};await Promise.all(Object.entries(meta.envs||{}).map(([k,f])=>TL.loadAsync(BASE+f).then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;envs[k]=pmrem.fromEquirectangular(t).texture;envTex[k]=t;}).catch(()=>{})));
+ const envs={},envTex={};await Promise.all(Object.entries(meta.envs||{}).map(([k,f])=>TL.loadAsync(BASE+f).then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;envs[k]=soft(t);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;envTex[k]=t;}).catch(()=>{})));
  const g=await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(BASE+room+'.glb',e=>{const l=document.getElementById('load');if(l)l.textContent='A carregar '+Math.min(99,Math.round(e.loaded/(meta.bytes||e.total||e.loaded*1.3)*100))+'%';});
  // phones: at most 512 px per material texture, before anything reaches the GPU
  if(matchMedia('(hover:none)').matches){const done=new Set();g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(!t||!t.isTexture||!t.image||done.has(t.source))continue;done.add(t.source);const w=t.image.width,h=t.image.height,f=512/Math.max(w,h);if(!(f<1))continue;const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*f));c.height=Math.max(1,Math.round(h*f));c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image.close&&t.image.close();t.source.data=c;t.needsUpdate=true;}});}
@@ -131,8 +133,8 @@ let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
 function lookAngles(pos,look){const d=new THREE.Vector3(...look).sub(new THREE.Vector3(...pos));yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));}
 /* where each 360 opens: horizontal position in the picture and pitch, as in the tour */
 const FACE={'Sala':[.47,-7],'Jantar':[.49,-5],'Cozinha':[.545,-5],'Suite':[.9,-5],'Closet':[.665,-3],'WC suite':[.935,-6],'Quarto 2':[.44,-6],'Quarto 3':[.545,-6],'Casa de banho':[.7,-7],'WC serviço':[.965,-14],'Varanda':[.76,-5]};
-function go(v,instant){{const p=meta.panos&&meta.panos[v.name],a=FACE[v.name];if(p&&a&&Q.get('foto')!=='0'){const t=(a[0]-p.yaw)*2*Math.PI,l=a[1]*Math.PI/180,e=meta.eye||1.6;v={name:v.name,pos:[p.pos[0],e,p.pos[2]],look:[p.pos[0]+Math.cos(t)*3*Math.cos(l),e+3*Math.sin(l),p.pos[2]+Math.sin(t)*3*Math.cos(l)]};}}
- path=null;vel.set(0,0,0);if(!instant&&mode==='walk'&&!photo.cur){const q=route(v.pos);if(q){path=q;path.look=v.look;target=null;return;}}else if(!instant&&photo.cur&&mode==='walk'){const q=route(v.pos);if(q){path=q;path.look=v.look;target=null;return;}}
+function go(v,instant){const far=Math.hypot(v.pos[0]-camera.position.x,v.pos[2]-camera.position.z)>.05;{const p=meta.panos&&meta.panos[v.name],a=FACE[v.name];if(p&&a&&Q.get('foto')!=='0'){const t=(a[0]-p.yaw)*2*Math.PI,l=a[1]*Math.PI/180,e=meta.eye||1.6;v={name:v.name,pos:[p.pos[0],e,p.pos[2]],look:[p.pos[0]+Math.cos(t)*3*Math.cos(l),e+3*Math.sin(l),p.pos[2]+Math.sin(t)*3*Math.cos(l)]};}}
+ path=null;if(far)vel.set(0,0,0);if(!instant&&mode==='walk'&&!photo.cur){const q=route(v.pos);if(q){path=q;path.look=v.look;target=null;return;}}else if(!instant&&photo.cur&&mode==='walk'){const q=route(v.pos);if(q){path=q;path.look=v.look;target=null;return;}}
  if(instant){camera.position.set(...v.pos);lookAngles(v.pos,v.look);target=null;return;}
  target={p:new THREE.Vector3(...v.pos),look:v.look,t:0};}
 /* ── walking to a room: through the doors, never through a wall ── */
@@ -190,7 +192,7 @@ let outside=null;function setOutside(hide){const B=bounds(),W=meta.walk||[];if(!
 function startTop(instant){path=null;photo.o=0;photo.cur=null;photo.mesh.visible=false;photo.world.visible=true;document.body.classList.remove('foto');const B=bounds();setOutside(true);
  const cut=B.y+(meta.cut||2.25);clipPlane.constant=cut+(meta.lift||3.5);lift={from:clipPlane.constant,to:cut,t:-.35};
  if(BG===null)BG=scene.background;scene.background=new THREE.Color(0x1a1b1f);
- orb={c:new THREE.Vector3(B.cx,B.y,B.cz),az:orb?orb.az:yaw+Math.PI*.15,el:instant?.5:1.12,r:(B.ext*.95+5)*(instant?1.35:1),r1:B.ext*.95+5,auto:true};
+ orb={c:new THREE.Vector3(B.cx,B.y,B.cz),az:orb?orb.az:yaw+Math.PI*.15,el:instant?.5:1.12,r:((B.ext*.84+3.6)*(innerWidth<innerHeight?1.45:1))*(instant?1.35:1),r1:(B.ext*.84+3.6)*(innerWidth<innerHeight?1.45:1),auto:true};
  document.body.classList.add('top');target=null;
  if(instant){mode='top';camera.position.copy(orbitPose());camera.quaternion.copy(orbitQuat());}
  else flyTo(orbitPose(),orbitQuat(),1.6,false,()=>mode='top');}
