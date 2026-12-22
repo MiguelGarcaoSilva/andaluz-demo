@@ -139,11 +139,11 @@ document.documentElement.classList.add('film');
 window.__film=playIntro({hold:/[?&]hold/.test(location.search),onReveal(){document.documentElement.classList.add('film-out');},onDone(){document.documentElement.classList.remove('film');setTimeout(()=>document.documentElement.classList.remove('film-out'),1200);}});
 /* ── content ── */
 const ROOMS={
+ 'Jantar':['renders/pano/jantar_f_still.jpg','Mesa branca com pés em nogueira, sob a sanca oval iluminada.'],
+ 'Sala':['renders/pano/sala_f_still.jpg','Ripado de nogueira, sofá curvo e janelas do chão ao teto, viradas a poente.'],
  'Cozinha':['renders/pano/cozinha_v12_still.jpg','Pedra tipo Patagónia, móveis em rose gold e taupe, lava-louça em cobre e eletrodomésticos encastrados.'],
  'Varanda':['renders/pano/varanda_still.jpg','Uma só varanda contínua à volta da casa, com faixa de cobre e rede metálica.'],
  'WC serviço':['renders/pano/wc-servico_still.jpg','Lavatório preto canelado, cobre e papel de parede em relevo, com porta para a sala.','WC de serviço'],
- 'Sala':['renders/sala_01_v2.jpg','Ripado de nogueira e janelas do chão ao teto, viradas a poente.'],
- 'Jantar':['renders/sala_02_v2.jpg','Mesa branca sob a sanca oval iluminada, aberta para a sala.'],
  'Suite':['renders/suite_01_v4.jpg','Cabeceira junto ao papel de parede, com luz natural a poente.'],
  'Closet':['renders/suite_closet.jpg','Vidro fumado com perfis em cobre, aberto para o quarto.'],
  'WC suite':['renders/suite_02_v4.jpg','Parede em pedra verde, com acesso só pela suite.','Casa de banho da suite'],
@@ -154,7 +154,7 @@ const ROOMS={
 const PINS={'Cozinha':[['Arca',0.5539,0.4641],['Frigorífico',0.5687,0.5451],['Placa',0.6836,0.6374],['Exaustor',0.6885,0.5007],['Lava-louça',0.8133,0.6465],['Máquina da louça',0.7915,0.7644],['Forno',0.9059,0.6193],['Micro-ondas',0.9059,0.5121]]};
 /* passages between 360s: destination, x and y as fractions of the panorama */
 const GOTO={"Deck":[["Piscina",0.5482,0.5165],["Convívio",0.0099,0.5221]],"Piscina":[["Deck",0.026,0.5558]],"Jardim":[["Ginásio",0.1408,0.5295]],"Convívio":[["Deck",0.0958,0.5026],["Ginásio",0.5826,0.5199]],"Ginásio":[["Convívio",0.3834,0.5199],["Jardim",0.8386,0.528]]};
-const PANOS={'Jardim':['renders/pano/rooftop-jardim.jpg',0.57,-5.0],'Deck':['renders/pano/rooftop-deck.jpg',0.51,-3.0],'Ginásio':['renders/pano/rooftop-ginasio.jpg',0.59,-4.0],'Convívio':['renders/pano/rooftop-convivio.jpg',0.3,-4.0],'Piscina':['renders/pano/rooftop-piscina.jpg',0.52,-9.0],'Cozinha':['renders/pano/cozinha_v12.jpg',0.545,-5.0],'Varanda':['renders/pano/varanda.jpg',0.76,-5.0],'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
+const PANOS={'Jantar':['renders/pano/jantar_f.jpg',0.49,-5.0],'Sala':['renders/pano/sala_f.jpg',0.47,-7.0],'Jardim':['renders/pano/rooftop-jardim.jpg',0.57,-5.0],'Deck':['renders/pano/rooftop-deck.jpg',0.51,-3.0],'Ginásio':['renders/pano/rooftop-ginasio.jpg',0.59,-4.0],'Convívio':['renders/pano/rooftop-convivio.jpg',0.3,-4.0],'Piscina':['renders/pano/rooftop-piscina.jpg',0.52,-9.0],'Cozinha':['renders/pano/cozinha_v12.jpg',0.545,-5.0],'Varanda':['renders/pano/varanda.jpg',0.76,-5.0],'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
 const SCENES={
  topo:{w:3200,h:1800,fx:.5,fy:.5,h1:'O rooftop visto de cima',p:'Jardim, ginásio, convívio, deck e piscina. Toque num ponto para ver.',pts:[]},
  rua:{w:2560,h:1636,fx:.5,fy:.5,h1:'A chegada a casa',p:'A entrada do edifício, vista da rua.',pts:[]},
