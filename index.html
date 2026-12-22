@@ -360,6 +360,23 @@ function points(k){const L=$('#'+k+' .layer');$$('.dot',L).forEach(d=>d.remove()
 const pano=$('#pano'),PV={};
 /* which way "u = 0" looks in each picture (turns), from the scene they were rendered in: keeps the direction from one to the next */
 const PYAW={'Sala':.92278,'Jantar':.12333,'Cozinha':0,'Suite':.5,'Closet':.5,'WC suite':.5,'Casa de banho':.5,'WC serviço':.5,'Quarto 2':.5,'Quarto 3':.5,'Varanda':.5};
+/* moving water, plants and clouds inside a 360: mask R water, G plants (0 at the root), B open sky */
+const VIDA={'Deck':1,'Piscina':1,'Jardim':1},LV={k:{value:null},t:{value:0},o:{value:0}};
+function alive(T3,m){m.onBeforeCompile=q=>{q.uniforms.vK=LV.k;q.uniforms.vT=LV.t;q.uniforms.vO=LV.o;q.fragmentShader='uniform sampler2D vK;uniform float vT,vO;\n'+`
+ float vh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(vh(i),vh(i+vec2(1,0)),f.x),mix(vh(i+vec2(0,1)),vh(i+vec2(1,1)),f.x),f.y);}
+ vec2 vg(vec2 p,float t){vec2 g=vec2(0.);vec2 d=vec2(.8,.6);float f=2.1,a=1.;for(int i=0;i<5;i++){g+=d*cos(dot(p,d)*f+t*sqrt(f)*1.5+float(i)*1.7)*a;d=mat2(-.32,.947,-.947,-.32)*d;f*=1.63;a*=.72;}return g;}
+ vec3 vida(sampler2D m,vec2 u){vec3 c=texture2D(m,u).rgb;if(vO<=0.)return c;vec3 k=texture2D(vK,u).rgb;if(k.r+k.g+k.b<.01)return c;
+  if(k.r>.01&&u.y<.497){float la=(.5-u.y)*3.14159265,lo=u.x*6.2831853;vec2 p=vec2(cos(lo),sin(lo))/tan(la)*1.5;float far=length(p),am=.011/(1.+far*.10);vec2 g=vg(p,vT),q=p+g*am;
+   vec2 w=vec2(u.x+fract(atan(q.y,q.x)/6.2831853-u.x+.5)-.5,.5-atan(1.5,length(q))/3.14159265);float ok=smoothstep(.55,.95,texture2D(vK,w).r)*k.r*vO;vec3 n=texture2D(m,w).rgb;
+   float lit=dot(n,vec3(.3,.5,.2)),gl=pow(max(0.,vn(p*24.+g*.9+vT*.5)*vn(p*37.-g*.7-vT*.7)),6.)*smoothstep(16.,2.,far)*smoothstep(.22,.6,lit);
+   n*=1.+dot(g,vec2(.6,-.8))*.022;n+=gl*vec3(.9,.96,1.)*1.1;c=mix(c,n,ok);}
+  if(k.g>.01){float gust=vn(vec2(u.x*34.-vT*.42,vT*.16)),s=(sin(vT*1.25+u.x*190.)*.42+sin(vT*2.3+u.x*470.+u.y*60.)*.16+(gust-.45)*1.5)*.0011;vec2 w=u;for(int i=0;i<3;i++)w.x=u.x-s*texture2D(vK,w).g;w.y+=abs(s)*k.g*.25;c=mix(c,texture2D(m,w).rgb,vO);}
+  else if(k.b>.02){float T=vT/46.,a=fract(T),b=fract(T+.5),d=.013;vec2 A=u+vec2((a-.5)*d,0.),B=u+vec2((b-.5)*d,0.);A.x=fract(A.x);B.x=fract(B.x);vec3 x=mix(c,texture2D(m,A).rgb,smoothstep(.6,1.,texture2D(vK,A).b)),y=mix(c,texture2D(m,B).rgb,smoothstep(.6,1.,texture2D(vK,B).b));c=mix(c,mix(x,y,abs(a*2.-1.)),k.b*vO);}
+  return c;}
+ `+q.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\n diffuseColor*=vec4(vida(map,vMapUv),1.);\n#endif');};return m;}
+function lifeOn(name,tk){LV.o.value=0;LV.want=0;if(!VIDA[name]||matchMedia('(prefers-reduced-motion:reduce)').matches||!PANOS[name])return;const T3=PV.T;
+ new T3.TextureLoader().load(PANOS[name][0].replace('/pano/','/pano/vida/').replace('.jpg','.png'),t=>{if(tk!==PV.tk)return t.dispose();t.colorSpace=T3.NoColorSpace;t.generateMipmaps=false;t.minFilter=t.magFilter=T3.LinearFilter;t.wrapS=T3.RepeatWrapping;LV.k.value?.dispose();LV.k.value=t;LV.want=1;},undefined,()=>{});}
 const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 async function panoTex(name){const T3=PV.T,url=Math.min(innerWidth,innerHeight)<600?PANOS[name][0].replace('/pano/','/pano/m/'):PANOS[name][0],r=await fetch(url);if(!r.ok)throw 0;
  const big=await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}),W=big.width,H=big.height,K=Math.min(16,Math.ceil(H/192)),set=t=>{t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=T3.LinearFilter;t.colorSpace=T3.SRGBColorSpace;t.needsUpdate=true;return t;};
@@ -380,20 +397,20 @@ async function stepTo(name,x,y){const T3=PV.T,def=PANOS[name];if(!def||!PV.r||!P
  const m=PV.m2;m.material.map=tex;m.material.opacity=0;m.material.needsUpdate=true;m.visible=true;m.position.set(dx*DD,0,dz*DD);m.rotation.y=du*2*Math.PI;const lat0=PV.lat;t0=performance.now();
  await new Promise(done=>{const f=n=>{if(!live())return done();const u=Math.min(1,(n-t0)/1350),e=u*u*(3-2*u),k=creep+(DD-creep)*e,o=Math.min(1,Math.max(0,(u-.22)/.48));m.material.opacity=o*o*(3-2*o);see(PV.lon,lat0*(1-e*.4),dx*k,dz*k);if(u>=1)return done();requestAnimationFrame(f);};requestAnimationFrame(f);});
  // 3) the second picture becomes the present one
- m.visible=false;cam.position.set(0,0,0);if(!live()){tex.image.close?.();tex.dispose();return;}const was=PV.m.material.map;PV.m.material.map=tex;PV.m.material.needsUpdate=true;was?.image?.close?.();was?.dispose();
+ m.visible=false;cam.position.set(0,0,0);if(!live()){tex.image.close?.();tex.dispose();return;}const was=PV.m.material.map;LV.o.value=0;LV.want=0;PV.m.material.map=tex;PV.m.material.needsUpdate=true;was?.image?.close?.();was?.dispose();
  PV.lon+=du*360;PV.lat=lat0*.6;const go=(def[1]*360-PV.lon)%360;PV.ease=[PV.lon+((go+540)%360-180),def[2]||0,performance.now()];PV.last=performance.now();panoRun(name,tk);}
 async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.classList.remove('on');$('#look').hidden=true;PV.run=false;$('#pins').replaceChildren();PV.pins=[];if(!def)return;
  const T3=PV.T||(PV.T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'));
- if(!PV.r){PV.r=new T3.WebGLRenderer({canvas:pano,antialias:true});PV.r.setPixelRatio(Math.min(devicePixelRatio,2));PV.s=new T3.Scene();PV.c=new T3.PerspectiveCamera(72,16/9,.1,20);PV.m=new T3.Mesh(new T3.SphereGeometry(10,96,48).scale(-1,1,1),new T3.MeshBasicMaterial());PV.s.add(PV.m);}
+ if(!PV.r){PV.r=new T3.WebGLRenderer({canvas:pano,antialias:true});PV.r.setPixelRatio(Math.min(devicePixelRatio,2));PV.s=new T3.Scene();PV.c=new T3.PerspectiveCamera(72,16/9,.1,20);PV.m=new T3.Mesh(new T3.SphereGeometry(10,96,48).scale(-1,1,1),alive(T3,new T3.MeshBasicMaterial()));PV.s.add(PV.m);}
  const url=Math.min(innerWidth,innerHeight)<600?def[0].replace('/pano/','/pano/m/'):def[0],res=await fetch(url);if(!res.ok)return;
  const bmp=await createImageBitmap(await res.blob(),{imageOrientation:'flipY'});if(tk!==PV.tk)return bmp.close?.();
  const t=new T3.Texture(bmp);t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=T3.LinearFilter;t.colorSpace=T3.SRGBColorSpace;t.needsUpdate=true;PV.r.initTexture(t);await new Promise(r=>requestAnimationFrame(r));if(tk!==PV.tk){t.dispose();return bmp.close?.();}PV.m.material.map?.image?.close?.();
- PV.m.material.map?.dispose();PV.m.material.map=t;PV.m.material.needsUpdate=true;
+ LV.o.value=0;LV.want=0;PV.m.material.map?.dispose();PV.m.material.map=t;PV.m.material.needsUpdate=true;
  PV.lon=(innerWidth<innerHeight&&name==='Cozinha'?.70:def[1])*360;PV.lat=def[2]||0;PV.auto=!matchMedia('(prefers-reduced-motion:reduce)').matches;PV.run=true;PV.last=performance.now();
  const w=pano.clientWidth,h=pano.clientHeight;PV.r.setSize(w,h,false);PV.c.aspect=w/h;PV.c.fov=w/h<1?85:68;PV.c.updateProjectionMatrix();
  PV.ease=null;PV.c.position.set(0,0,0);if(PV.m2)PV.m2.visible=false;panoRun(name,tk);}
-function panoRun(name,tk){const T3=PV.T;PV.run=true;PV.at=list.findIndex(p=>p.n===name);
- const f=n=>{if(!PV.run||tk!==PV.tk)return;const dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;if(PV.auto)PV.lon+=dt*3.2;
+function panoRun(name,tk){const T3=PV.T;PV.run=true;lifeOn(name,tk);PV.at=list.findIndex(p=>p.n===name);
+ const f=n=>{if(!PV.run||tk!==PV.tk)return;const dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;if(PV.auto)PV.lon+=dt*3.2;LV.t.value+=dt;LV.o.value+=((LV.want||0)-LV.o.value)*Math.min(1,dt*1.6);
   if(PV.ease){const q=PV.ease,k=(1-Math.exp(-dt*2.1))*Math.min(1,(n-q[2])/700);PV.lon+=(q[0]-PV.lon)*k;PV.lat+=(q[1]-PV.lat)*k;if(Math.abs(q[0]-PV.lon)<.4)PV.ease=null;}
   const a=PV.lon*Math.PI/180,b=PV.lat*Math.PI/180;PV.c.lookAt(Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a));PV.r.render(PV.s,PV.c);
   const put=[];for(const q of PV.pins){const w=q.v.clone().multiplyScalar(5).project(PV.c),ok=w.z<1&&Math.abs(w.x)<.94&&Math.abs(w.y)<.9;q.e.style.opacity=ok?1:0;q.e.style.visibility=ok?'visible':'hidden';const X=(w.x+1)/2*pano.clientWidth;let Y=(1-w.y)/2*pano.clientHeight;if(ok){q.w=q.w||q.e.offsetWidth;for(let i=0;i<6;i++){const o=put.find(o=>Math.abs(o[0]-X)<(o[2]+q.w)/2+4&&Math.abs(o[1]-Y)<48);if(!o)break;Y=o[1]+49;}put.push([X,Y,q.w]);}q.e.style.transform=`translate(${X}px,${Y}px) translate(-50%,-50%)`;}
