@@ -8,7 +8,7 @@ window.volta = (() => {
   const sec = document.getElementById('volta'), layer = sec.querySelector('.layer'), cv = sec.querySelector('canvas'), svg = sec.querySelector('svg');
   const g = cv.getContext('2d'), imgs = [], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   cv.width = small ? 960 : 1920; cv.height = cv.width * 9 / 16;
-  let f = HOME, vel = 0, target = null, shown = -1, floorsAt = -1, floors = null, rest = { x: 0, y: 0, w: 1, h: 1 }, drag = null, on = false, last = 0, still = 0;
+  let f = HOME, vel = 0, target = null, shown = -1, floorsAt = -1, floors = null, rest = { x: 0, y: 0, w: 1, h: 1 }, drag = null, armed = null, on = false, last = 0, still = 0;
 
   const load = i => imgs[i] || (imgs[i] = (() => {
     const im = new Image();
@@ -25,7 +25,7 @@ window.volta = (() => {
 
   function place() {
     const W = innerWidth, H = innerHeight, wide = W / H > 1.2;
-    const w = wide ? Math.max(H * 16 / 9, W) * .95 : W / .84, h = w * 9 / 16;
+    const w = wide ? Math.max(H * 16 / 9, W) * .95 : W / .74, h = w * 9 / 16;
     rest = { x: (W - w) / 2, y: wide ? (H - h) / 2 - H * .012 : H * .42 - h / 2, w, h };
     Object.assign(layer.style, { left: rest.x + 'px', top: rest.y + 'px', width: w + 'px', height: h + 'px' });
   }
@@ -59,8 +59,11 @@ window.volta = (() => {
       p.at = [(Math.min(...xs) + Math.max(...xs)) / 2000, (Math.min(...ys) + Math.max(...ys)) / 2000];
       p.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') mark(p); });
       p.addEventListener('pointerleave', () => mark(null));
-      p.addEventListener('click', () => {
+      p.addEventListener('click', e => {
         if (moved >= 6) return;
+        // floors are thin on a phone: the first tap shows which one, the second goes in
+        if (e.pointerType === 'touch' && !soon && armed !== n) { armed = n; mark(p); say(F.f > 0 && F.f < 8 ? F.n + ', T3 ' + (kind === 'ponta' ? 'da ponta' : 'do meio') : F.n, 'Toque outra vez para entrar.'); return; }
+        armed = null;
         if (soon) { mark(p); say(F.n + ', T4', 'Os T4 ficam deste lado do edifício e vão estar disponíveis em breve. Os T3 já se podem visitar.'); } else choose(F, kind);
       });
       svg.append(p);
@@ -73,7 +76,7 @@ window.volta = (() => {
     if (!p || drag) { t.style.opacity = 0; return; }
     t.textContent = p.F.n + ' · ' + (p.soon ? 'T4, disponível em breve' : p.kind ? 'T3 ' + (p.kind === 'ponta' ? 'da ponta' : 'do meio') : p.F.t);
     t.style.left = Math.max(120, Math.min(innerWidth - 120, rest.x + p.at[0] * rest.w)) + 'px';
-    t.style.top = rest.y + p.at[1] * rest.h + 'px';
+    t.style.top = Math.max(document.querySelector('nav').getBoundingClientRect().bottom + 48, rest.y + p.at[1] * rest.h) + 'px';
     t.style.opacity = 1;
   }
   const hover = F => mark(F ? [...svg.children].find(p => p.F === F && !p.soon) : null);
@@ -99,7 +102,7 @@ window.volta = (() => {
   addEventListener('keydown', e => { if (cur !== 'volta' || busy) return; const d = e.key === 'ArrowLeft' ? 4 : e.key === 'ArrowRight' ? -4 : 0; if (d) { target = Math.max(0, Math.min(N - 1, (target ?? Math.round(f)) + d)); e.preventDefault(); } });
 
   async function go(k, push) {
-    if (busy) return;
+    if (busy) { queued = [k, null, push]; return; }
     busy = true; closeCard();
     const B = document.getElementById('building');
     document.getElementById('tag').style.opacity = 0;
@@ -127,7 +130,7 @@ window.volta = (() => {
       cur = 'building'; document.body.dataset.s = 'building'; copy('building'); marks();
       if (push) history.pushState({ k: 'building', floor }, '', '#building');
     }
-    tools(); busy = false;
+    tools(); busy = false; flush();
   }
   /* Opening: the building turns from the rear and comes to rest on the official picture, which then takes over. */
   const arc = () => Promise.all([load(HOME).ok, ...[...Array(HOME - 3).keys()].map(i => load(i + 4).ok)]);
