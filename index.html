@@ -25,6 +25,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .night{opacity:0}
 .shade{position:fixed;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(12,10,8,.55),transparent 20%,transparent 70%,rgba(12,10,8,.6))}
 body.card .layer{filter:blur(16px) brightness(.55)}
+@media (max-width:760px){#flat::after{content:'';position:absolute;inset:auto 0 0 0;height:34%;pointer-events:none;background:linear-gradient(transparent,rgba(24,19,16,.8) 26%,rgba(24,19,16,.92))}}
 /* turning building */
 #building{z-index:1}
 #volta{background:radial-gradient(90% 80% at 50% 52%,#5d4e48 0,#463a36 55%,#352b29 100%);touch-action:none;cursor:grab}
@@ -158,7 +159,7 @@ const ROOMS={
  'Suite':['renders/pano/suite_f_still.jpg','Cama curva em bouclé, papel de parede labiríntico e luz de poente.'],
  'Casa de banho':['renders/pano/casa-de-banho_f_still.jpg','Arco em pedra com espelho iluminado, móvel em carvalho e torneiras em cobre.'],
  'Cozinha':['renders/pano/cozinha_v12_still.jpg','Pedra tipo Patagónia, móveis em rose gold e taupe, lava-louça em cobre e eletrodomésticos encastrados.'],
- 'Varanda':['renders/pano/varanda_still.jpg','Uma só varanda contínua à volta da casa, com faixa de cobre e rede metálica.'],
+ 'Varanda':['renders/pano/varanda_still.jpg','No T3 da ponta, a varanda dá a volta à casa. Nos outros T3 há varanda do lado da sala e do lado da cozinha.'],
  'WC serviço':['renders/pano/wc-servico_still.jpg','Lavatório preto canelado, cobre e papel de parede em relevo, com porta para a sala.','WC de serviço']};
 /* path-traced 360s: image, start u (0-1 across the panorama), start pitch. renders/pano/panos.json overrides these */
 /* labels inside a 360: text, x and y as fractions of the panorama */
@@ -171,7 +172,7 @@ const SCENES={
  topo:{w:3200,h:1800,fx:.5,fy:.5,h1:'O rooftop visto de cima',p:'Jardim, ginásio, convívio, deck e piscina. Toque num ponto para ver.',pts:[]},
  rua:{w:2560,h:1636,fx:.5,fy:.5,h1:'A chegada a casa',p:'A entrada do edifício, vista da rua.',pts:[]},
  building:{w:2560,h:1821,fx:innerWidth<760?.64:.42,fy:.3,h1:'Escolha o seu piso',p:'Os T3 já se podem visitar. Os T4, do lado esquerdo, chegam em breve.'},
- flat:{w:1920,h:1080,fx:.5,fy:.5,h1:'',p:'T3 tipo, cerca de 150 m². Toque num ponto para ver a divisão.',pts:[]},
+ flat:{w:1920,h:1080,fx:.5,fy:.5,h1:'',p:'T3 da ponta, cerca de 150 m², com varanda em três frentes. Os outros T3 têm varanda só do lado da sala e do lado da cozinha.',pts:[]},
  roof:{w:2560,h:1636,fx:.62,fy:.5,h1:'O rooftop',p:'Deck, piscina, jardim e convívio. Toque num ponto para ver.',
   pts:[{n:'Piscina',x:0.605,y:0.49,c:['renders/pano/rooftop-piscina_still.jpg','Piscina com zona rasa para crianças, aberta sobre os telhados da cidade.',null,0]},{n:'Convívio',x:0.13,y:0.42,c:['renders/pano/rooftop-convivio_still.jpg','Zona de estar envidraçada, com mesa comprida, bar e vista para o terraço.',null,1]},{n:'Ginásio',x:0.3,y:0.55,c:['renders/pano/rooftop-ginasio_still.jpg','Ginásio envidraçado, ao lado do convívio e virado para o jardim.',null,1]},{n:'Deck',x:0.56,y:0.66,c:['renders/pano/rooftop-deck_still.jpg','Deck em madeira ao nível da piscina, sob a curva da cobertura em cobre.',null,0]},{n:'Jardim',x:0.05,y:0.6,c:['renders/pano/rooftop-jardim_still.jpg','Canteiros em pedra escura com alfazema e oliveiras, no topo norte do edifício.',null,0]}]}};
 /* ── layout: every layer covers the screen and can be dragged ── */

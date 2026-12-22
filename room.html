@@ -72,13 +72,23 @@ async function load(room){
  const lms=await Promise.all((meta.lightmaps||[]).map(l=>TL.loadAsync(BASE+l.file).then(t=>{t.flipY=false;t.channel=1;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;return t;})));
  if(meta.env){const e=await TL.loadAsync(BASE+meta.env);e.mapping=THREE.EquirectangularReflectionMapping;e.colorSpace=THREE.SRGBColorSpace;scene.environment=pmrem.fromEquirectangular(e).texture;}
  // reflections per room: closed rooms must not mirror the living room or the sky
- const envs={};await Promise.all(Object.entries(meta.envs||{}).map(([k,f])=>TL.loadAsync(BASE+f).then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;envs[k]=pmrem.fromEquirectangular(t).texture;t.dispose();}).catch(()=>{})));
+ const envs={},envTex={};await Promise.all(Object.entries(meta.envs||{}).map(([k,f])=>TL.loadAsync(BASE+f).then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;envs[k]=pmrem.fromEquirectangular(t).texture;envTex[k]=t;}).catch(()=>{})));
  const g=await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(BASE+room+'.glb',e=>{const l=document.getElementById('load');if(l)l.textContent='A carregar '+Math.min(99,Math.round(e.loaded/(meta.bytes||e.total||e.loaded*1.3)*100))+'%';});
  // phones: at most 512 px per material texture, before anything reaches the GPU
  if(matchMedia('(hover:none)').matches){const done=new Set();g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(!t||!t.isTexture||!t.image||done.has(t.source))continue;done.add(t.source);const w=t.image.width,h=t.image.height,f=512/Math.max(w,h);if(!(f<1))continue;const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*f));c.height=Math.max(1,Math.round(h*f));c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image.close&&t.image.close();t.source.data=c;t.needsUpdate=true;}});}
- g.scene.traverse(o=>{if(!o.isMesh)return;const lmg=extra(o,'lmg'),unlit=extra(o,'unlit'),env=envs[extra(o,'env')];
+ // mirrors: the sharp picture of the room, projected on the room's own walls so the reflection follows the visitor
+ const mirrorMat=(m,k)=>{const t=envTex[k],p=(meta.envPos||{})[k],b=(meta.envBox||{})[k];const n=new THREE.MeshBasicMaterial({color:m.color,side:m.side,fog:false});
+  n.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{mT:{value:t},mP:{value:new THREE.Vector3(...(p||[0,0,0]))},mA:{value:b?new THREE.Vector3(Math.min(b[0],b[2]),0,Math.min(b[1],b[3])):new THREE.Vector3()},mB:{value:b?new THREE.Vector3(Math.max(b[0],b[2]),b[4]||2.6,Math.max(b[1],b[3])):new THREE.Vector3()}});
+   sh.vertexShader='varying vec3 vMW;varying vec3 vMN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvMW=(modelMatrix*vec4(transformed,1.)).xyz;vMN=mat3(modelMatrix)*normal;');
+   sh.fragmentShader='uniform sampler2D mT;uniform vec3 mP,mA,mB;varying vec3 vMW;varying vec3 vMN;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`{vec3 N=normalize(vMN),V=normalize(vMW-cameraPosition);if(dot(N,V)>0.)N=-N;vec3 R=reflect(V,N);
+${p&&b?'vec3 q=clamp(vMW,mA+.001,mB-.001),iR=1./(abs(R)+1e-5)*sign(R+1e-9);vec3 far=max((mA-q)*iR,(mB-q)*iR);R=q+R*min(min(far.x,far.y),far.z)-mP;R=normalize(R);':''}
+ vec2 uvE=vec2(atan(R.z,R.x)*.15915494+.5,asin(clamp(R.y,-1.,1.))*.31830989+.5);outgoingLight=diffuseColor.rgb*textureLod(mT,uvE,0.).rgb;}
+#include <opaque_fragment>`);};
+  n.customProgramCacheKey=()=>'mirror'+(p&&b?1:0);return n;};
+ g.scene.traverse(o=>{if(!o.isMesh)return;const mk=extra(o,'mirror')||/mirror/i.test(o.material.name||'')?extra(o,'env'):null;const lmg=extra(o,'lmg'),unlit=extra(o,'unlit'),env=envs[extra(o,'env')];
   const mats=Array.isArray(o.material)?o.material:[o.material];
   const out=mats.map(m=>{
+   if(mk&&envTex[mk])return mirrorMat(m,mk);
    if(!unlit&&(lmg!==undefined||env)){const k=m.uuid+'|'+lmg+'|'+(env?env.uuid:'');if(!lmMats.has(k))lmMats.set(k,m.clone());m=lmMats.get(k);}
    if(unlit){return new THREE.MeshBasicMaterial({map:m.map||null,color:m.map?0xffffff:m.color,side:THREE.DoubleSide,fog:false});}
    if(m.map)m.map.anisotropy=8;
