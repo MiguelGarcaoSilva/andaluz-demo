@@ -111,6 +111,8 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
  .dot span{font-size:12px;padding:6px 9px}
 }
 @media (prefers-reduced-motion:reduce){.layer,.scene,#card figure,.dot{transition-duration:.01s!important}}
+html.film header,html.film #foot,html.film #floors,html.film .shade{opacity:0}
+html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .shade{opacity:1;transition:opacity .9s ease}
 </style>
 </head>
 <body data-s="building"><div id="demoTag" style="position:fixed;left:10px;bottom:10px;z-index:99999;font:600 10px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 10px;border-radius:999px;pointer-events:none">Demonstração conceptual · não oficial · imagens ilustrativas</div>
@@ -131,58 +133,13 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
  <div id="tools" hidden><label>Piso <select id="floorSel"></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><a id="walk" href="room.html?room=apt">Passear pela casa</a></div>
 </div>
 <div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
+<script src="intro_b.js"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-/* Arrival: above a sea of clouds in the sun, dive through it, the building appears while the camera is still moving.
-   Raymarched clouds. Once per session (?intro replays it); any click skips; off with reduced motion. */
-(function(){
- let seen=false;try{seen=sessionStorage.getItem('arrived');sessionStorage.setItem('arrived','1');}catch(e){}
- if((seen&&!/[?&]intro/.test(location.search))||location.hash.length>1||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const c=document.createElement('canvas');c.id='sky';const gl=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});if(!gl)return;
- const small=innerWidth<800;let q=small?.42:.5;
- const size=()=>{c.width=Math.round(innerWidth*q);c.height=Math.round(innerHeight*q);gl.viewport(0,0,c.width,c.height);};
- const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;};const pr=gl.createProgram();
- gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
- gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision highp float;uniform vec2 r;uniform float t;
- float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
- float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
- float fbm(vec3 p){float s=.5*n3(p);p=p*2.03+1.7;s+=.25*n3(p);p=p*2.01+3.1;s+=.125*n3(p);p=p*2.02;s+=.0625*n3(p);return s/.9375;}
- float dens(vec3 p){float top=1.15+.75*n3(vec3(p.x*.33,0.,p.z*.33));float sp=smoothstep(0.,.35,p.y)*(1.-smoothstep(top*.45,top,p.y));return clamp((fbm(p*1.15)*1.25-.34)*sp*2.6-.12,0.,1.);}
- void main(){vec2 u=(gl_FragCoord.xy-.5*r)/r.y;
-  float d=smoothstep(.0,1.,clamp(t/.50,0.,1.));float dive=pow(d,1.7);
-  vec3 ro=vec3(.4*t,mix(2.35,-.5,dive),t*7.5);float pt=mix(-.10,-.62,smoothstep(.12,.55,t));
-  vec3 rd=normalize(vec3(u.x,u.y*cos(pt)+sin(pt)*1.25,cos(pt)*1.25-u.y*sin(pt)));
-  vec3 sun=normalize(vec3(-.55,.34,.78));float sd=max(dot(rd,sun),0.);
-  vec3 sky=mix(vec3(.93,.90,.86),vec3(.20,.40,.70),pow(clamp(rd.y*1.7+.12,0.,1.),.6));sky+=vec3(1.,.80,.52)*(pow(sd,6.)*.22+pow(sd,90.)*.6);
-  float skyA=1.-smoothstep(.39,.45,t);
-  float A=0.;vec3 C=vec3(0.);
-  if(t<.56){float a0=(1.9-ro.y)/rd.y,a1=(0.-ro.y)/rd.y;float n=max(min(a0,a1),0.),f=min(max(a0,a1),15.);
-   if(f>n){float st=(f-n)/STEPS.;float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+t*40.)*43758.5453);float x=n+st*j;
-    for(int i=0;i<STEPS;i++){if(A>.985)break;vec3 p=ro+rd*x;float e=dens(p);
-     if(e>.005){float l=clamp((e-dens(p+sun*.32))*1.35+.52,0.,1.);l*=.62+.38*smoothstep(0.,1.4,p.y);
-      vec3 k=mix(vec3(.50,.56,.68),vec3(1.05,.99,.90),l)+vec3(1.,.72,.42)*pow(sd,5.)*.28;k=mix(k,sky,smoothstep(5.,15.,x));
-      float a=1.-exp(-e*st*7.5);C+=(1.-A)*a*k;A+=(1.-A)*a;}
-     x+=st;}}}
-  float veil=smoothstep(.31,.39,t);
-  vec2 v=u*1.15/(.42+max(t-.4,0.)*2.4);float g0=fbm(vec3(v*1.6+3.,t*1.6)),g=fbm(vec3(v*2.1+g0*1.5+7.,t*2.)),rad=length(u*vec2(.75,1.));
-  float open=smoothstep(.35,.82,t)*3.1-.3;float w=veil*smoothstep(open-.8,open+.2,rad+g*1.1)*(1.-smoothstep(.78,.98,t)*.6);
-  vec3 wc=mix(vec3(.86,.89,.94),vec3(1.,.985,.955),smoothstep(.22,.62,g));
-  C+=(1.-A)*skyA*sky;A+=(1.-A)*skyA;
-  C=C*(1.-w)+wc*w;A=A*(1.-w)+w;float end=1.-smoothstep(.9,1.,t);gl_FragColor=vec4(min(C,vec3(1.))*end,A*end);}`.replace(/STEPS/g,small?'26':'46')));
- gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){console.warn(gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1]));return;}gl.useProgram(pr);
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
- const l=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
- const U=gl.getUniformLocation(pr,'r'),T=gl.getUniformLocation(pr,'t');size();
- const nm=document.createElement('div');nm.id='name';nm.innerHTML='Andaluz<small>Residence</small>';
- document.body.classList.add('arrive');document.body.append(c,nm);
- const D=6000;let t0=0,last=0,slow=0,done=false;const end=()=>{if(done)return;done=true;c.remove();nm.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();};
- const draw=t=>{gl.uniform2f(U,c.width,c.height);gl.uniform1f(T,t);gl.drawArrays(gl.TRIANGLES,0,3);};
- const fr=ts=>{if(done)return;t0=t0||ts;if(last&&ts-last>42&&++slow===6&&q>.25){q*=.6;size();}last=ts;const t=(ts-t0)/D;if(t>=1)return end();draw(t);requestAnimationFrame(fr);};
- const im=$('#building img'),L=[im,$('#building canvas'),$('#building svg'),nm];L.forEach(e=>e.style.animationPlayState='paused');draw(0);
- (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{L.forEach(e=>e.style.animationPlayState='');requestAnimationFrame(fr);});
- addEventListener('pointerdown',()=>{if(!done)addEventListener('click',e=>{e.stopPropagation();e.preventDefault();},{capture:true,once:true});end();document.body.classList.remove('arrive');},{once:true});
-})();
+/* Opening: an edited film of five shots, night to noon (intro_b.js). The interface waits for onReveal. ?intro replays it. */
+document.documentElement.classList.add('film');
+window.__film=playIntro({hold:/[?&]hold/.test(location.search),onReveal(){document.documentElement.classList.add('film-out');},onDone(){document.documentElement.classList.remove('film');setTimeout(()=>document.documentElement.classList.remove('film-out'),1200);}});
 /* ── content ── */
 const ROOMS={
  'WC serviço':['renders/pano/wc-servico_still.jpg','Lavatório preto canelado, cobre e papel de parede em relevo, com porta para a sala.','WC de serviço'],

@@ -2900,5 +2900,6 @@
  "env": "apt_360.jpg",
  "eye": 1.6,
  "exposure": 3.4,
- "note": "Whole T3 as one scene (apt frame = plan p11 at 92 px/m). Assembled by render/apt/build_apt.py from sala (incl. cozinha), wc (bathrooms only), suite and quartos; one sun + HDRI sky; lightmaps baked together so light flows between rooms."
+ "note": "Whole T3 as one scene (apt frame = plan p11 at 92 px/m). Assembled by render/apt/build_apt.py from sala (incl. cozinha), wc (bathrooms only), suite and quartos; one sun + HDRI sky; lightmaps baked together so light flows between rooms.",
+ "bytes": 26898544
 }
