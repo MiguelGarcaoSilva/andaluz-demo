@@ -115,7 +115,7 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
 </head>
 <body data-s="building"><div id="demoTag" style="position:fixed;left:10px;bottom:10px;z-index:99999;font:600 10px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 10px;border-radius:999px;pointer-events:none">Demonstração conceptual · não oficial · imagens ilustrativas</div>
 <section class="scene on" id="building" aria-label="Edifício"><div class="layer"><img src="renders/ext_aerea_dia.jpg" alt="Andaluz Residence, vista da avenida"><canvas id="deep" aria-hidden="true" style="visibility:hidden;pointer-events:none"></canvas><svg viewBox="0 0 2560 1821" preserveAspectRatio="none" aria-hidden="true"></svg></div></section>
-<section class="scene" id="flat" aria-label="Apartamento T3 visto de cima"><div class="layer"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Apartamento T3 visto de cima, sem teto"><img class="night" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""></div></section>
+<section class="scene" id="flat" aria-label="Apartamento T3 visto de cima"><div class="layer"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Apartamento T3 visto de cima, sem teto"><img class="night" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="flatlive" aria-hidden="true" style="visibility:hidden;pointer-events:none"></canvas></div></section>
 <section class="scene" id="roof" aria-label="Rooftop"><div class="layer"><img src="renders/rooftop_deck_oficial.jpg" alt="Deck, piscina e pavilhão do rooftop"><canvas data-deep="renders/rooftop_deck_prof.png" data-water="0.51,0.79,0.505,0.572" aria-hidden="true"></canvas></div></section>
 <section class="scene" id="rua" aria-label="Rua"><div class="layer"><img src="renders/ext_entrada.jpg" alt="Entrada do edifício vista da rua"><canvas data-deep="renders/ext_entrada_prof.png" aria-hidden="true"></canvas></div></section>
 <div class="shade"></div>
@@ -306,14 +306,16 @@ $('#x').onclick=closeCard;$('#pv').onclick=()=>show(at-1);$('#nx').onclick=()=>s
 $('#card .im').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=e.currentTarget.getBoundingClientRect();im.style.transform=`translate(${(.5-(e.clientX-r.left)/r.width)*4}%,${(.5-(e.clientY-r.top)/r.height)*4}%)`;});
 addEventListener('keydown',e=>{const c=card.classList.contains('on');if(e.key==='Escape'){c?closeCard():go('building');}if(c&&e.key==='ArrowLeft')show(at-1);if(c&&e.key==='ArrowRight')show(at+1);
  if(c&&e.key==='Tab'){const f=[$('#x'),$('#pv'),$('#nx'),...$$('#strip button')],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?f.length-1:1))%f.length].focus();}});
-$('#sun input').oninput=e=>$('#flat .night').style.opacity=e.target.value/100;
+$('#sun input').oninput=e=>{const v=e.target.value/100;$('#flat .night').style.opacity=v;$('#flatlive').dataset.night=v;};
 /* ── start: final top view if it exists, otherwise the provisional one ── */
 (async()=>{
  const has=u=>fetch(u,{method:'HEAD'}).then(r=>r.ok).catch(()=>false);
  const V=await has('renders/tour/apt_dia.jpg')?'apt_dia':'apt_prov';
- $('#flat img').src=`renders/tour/${V}.jpg`;
- if(V==='apt_dia'&&await has('renders/tour/apt_noite.jpg')){$('#flat .night').src='renders/tour/apt_noite.jpg';$('#sun').hidden=false;}
- const J=await fetch(`renders/tour/${V==='apt_dia'?'apt_pontos':'apt_prov'}.json`).then(r=>r.json()).catch(()=>[]);
+ const PV_=V==='apt_dia'&&innerHeight>innerWidth*1.2?'_v':'';
+ $('#flat img').src=`renders/tour/${V}${PV_}.jpg`;
+ if(V==='apt_dia'&&await has('renders/tour/apt_noite.jpg')){$('#flat .night').src=`renders/tour/apt_noite${PV_}.jpg`;$('#sun').hidden=false;
+  const live=()=>{const c=$('#flatlive');c.dataset.deep=`renders/tour/apt_mapa${PV_}.png`;c.dataset.gain='.28';window.vivo&&vivo(c);};document.readyState==='complete'?live():addEventListener('load',live);}
+ const J=await fetch(`renders/tour/${V==='apt_dia'?'apt_pontos'+PV_:'apt_prov'}.json`).then(r=>r.json()).catch(()=>[]);
  const A=Array.isArray(J)?J:J.pontos||J.rooms||Object.entries(J).map(([name,p])=>({name,...p}));
  const ORD=Object.keys(ROOMS);SCENES.flat.pts=A.filter(p=>ROOMS[p.name]).sort((a,b)=>ORD.indexOf(a.name)-ORD.indexOf(b.name)).map(p=>({n:p.name,x:p.x,y:p.y,c:ROOMS[p.name]}));
  $('#flat img').decode?.().then(()=>{const i=$('#flat img');SCENES.flat.w=i.naturalWidth;SCENES.flat.h=i.naturalHeight;st.flat.ox=null;place('flat');}).catch(()=>{});
