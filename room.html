@@ -44,7 +44,7 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
-<body><style>#demoTag{position:fixed;left:10px;bottom:10px;z-index:99999;font:600 10px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}@media(max-width:760px){#demoTag{left:0;right:0;bottom:0;border-radius:0;text-align:center;font-size:8.5px;letter-spacing:.05em;background:rgba(20,17,15,.88);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}}</style><div id="demoTag">Demonstração conceptual · não oficial · imagens ilustrativas</div>
+<body><style>#demoTag{position:fixed;left:10px;bottom:10px;z-index:99999;font:600 10px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(20,20,20,.55);padding:7px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}@media(max-width:760px){#demoTag{left:0;right:0;bottom:0;border-radius:0;text-align:center;font-size:8.5px;letter-spacing:.05em;background:rgba(20,17,15,.88);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}}</style><div id="demoTag">Demonstração conceptual · não oficial · imagens ilustrativas · envolvente © OpenStreetMap contributors</div>
 <div id="load"><div><span>A abrir a casa</span><b><i></i></b></div></div><div id="fade"></div>
 <div id="help">Arraste para olhar · clique no chão para andar · WASD / setas</div>
 <div id="ui"></div><div id="chips"></div><div id="toptip">Arraste para rodar · clique numa divisão para entrar</div><div id="where"></div><div id="joy"><i></i></div>
@@ -92,6 +92,7 @@ async function load(room){
    if(T){const S=new Set();g.scene.traverse(o=>{if(o.isMesh&&/Backdrop/.test(o.name))for(const m of [].concat(o.material))for(const k of ['map','emissiveMap']){const t=m[k];if(!t||t===T)continue;
      if(!S.size){T.flipY=t.flipY;T.colorSpace=t.colorSpace;T.wrapS=t.wrapS;T.wrapT=t.wrapT;T.channel=t.channel;T.offset.copy(t.offset);T.repeat.copy(t.repeat);T.anisotropy=t.anisotropy;T.needsUpdate=true;}S.add(t);m[k]=T;m.needsUpdate=true;}});
     for(const t of S)t.dispose();}}}}
+ g.scene.traverse(o=>{if(o.isMesh&&/Backdrop/.test(o.name))for(const m of [].concat(o.material))if(!m.userData.tom){m.userData.tom=1;m.color.multiplyScalar(.74);if(m.emissive)m.emissive.multiplyScalar(.74);}});
  const WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.needsUpdate=true;
  // mirrors: the sharp picture of the room, projected on the room's own walls so the reflection follows the visitor
  const mirrorMat=(m,k)=>{const t=envTex[k],p=(meta.envPos||{})[k],b=(meta.envBox||{})[k];const n=new THREE.MeshBasicMaterial({color:m.color,side:m.side,fog:false});
@@ -231,7 +232,7 @@ photo.load=async k=>{const p=meta.panos&&meta.panos[k];if(!p||photo.tex[k]||phot
  catch(e){delete meta.panos[k];}
  delete photo.busy[k];};
 /* 360s whose doors still differ from the walk stay out until they are rendered from this same model */
-const WAIT=['Sala','Jantar','Cozinha','Suite','WC suite','Casa de banho','WC serviço','Quarto 2','Quarto 3','Varanda'];
+const WAIT=['Sala','Jantar','Cozinha','Suite','Casa de banho','WC serviço','Quarto 2','Quarto 3','Varanda'];
 photo.step=(dt,moving)=>{if(meta.panos&&!photo.trim){photo.trim=1;meta.panos={...meta.panos};for(const k of WAIT)delete meta.panos[k];}const M=meta.panos;if(!M||Q.get('foto')==='0')return;const P=camera.position;photo.still=moving?0:photo.still+dt;
  if(M[lastRoom])photo.load(lastRoom);let k=null;
  if(!moving&&photo.still>.25){k=photo.cur;if(!k){let bd=.95;for(const n in M){if(n!==lastRoom&&!(n==='Jantar'&&lastRoom==='Sala')&&!(n==='Sala'&&lastRoom==='Jantar')&&!(n==='Closet'&&lastRoom==='Suite'))continue;const d=Math.hypot(M[n].pos[0]-P.x,M[n].pos[2]-P.z);if(d<bd){bd=d;k=n;}}}}

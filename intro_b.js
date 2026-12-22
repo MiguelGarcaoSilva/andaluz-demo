@@ -84,7 +84,7 @@ const SHOT=[
  float e=X.x-(q.y+.20*(q.x-600.));e+=26.*(ns(q*.01)-.5);float sun=smoothstep(-55.,75.,e);
  vec3 c=t*mix(vec3(.20,.22,.34),mix(vec3(.98,.76,.55),vec3(.90,.88,.86),X.w),sun);
  float d=q.x-X.y;float spec=exp(-d*d/2600.)+.3*exp(-d*d/20000.);
- float wire=smoothstep(.35,.8,raw.b)*(1.-smoothstep(.02,.10,raw.r-raw.b))*step(raw.r,raw.b-.02)*m.b;
+ float wire=smoothstep(.35,.8,raw.b)*(1.-smoothstep(.02,.10,raw.r-raw.b))*smoothstep(-.05,.03,raw.b-raw.r)*m.b*.6;
  c+=(vec3(1.,.60,.26)*cop*.55+vec3(1.,.86,.66)*wire*.55)*spec*sun*Z.x;
  sky*=mix(vec3(.62,.50,.56),vec3(1.),X.w);
  o=vec4(mix(sky,c,a),mix(Y.y,abs(m.r-Y.x)*Y.z,a));}`,
@@ -137,8 +137,8 @@ const SH=[
   X:[1-sm(.25,.42,u),1-sm(.62,.86,u),mix(1880,4700,Math.pow(u/.8,1.45)),1-sm(.02,.55,u)],Y:[.6,0,0,mix(-.3,-.8,sm(.6,.9,u))],Z:[0,0,0,0],dof:0,bloom:.35*e,vig:.18*e}}
 ];
 /* textures: A picture, B plate behind, M map, K matte or title. Boxes in pixels of the original */
-const TX={p1:[0,0,1500,1200],k1:[0,0,1500,1200],m1:[0,0,1500,1200],p2:[300,440,1400,900],m2:[300,440,1400,900],p3:[0,0,1500,1340],m3:[0,0,1500,1340],b3:[0,400,1000,940],
- p4:[0,0,1304,1300],m4:[0,0,1304,1300],k4:[0,0,1304,1300],b4:[0,0,1304,1000],day:[0,0,3560,2532],m5:[0,0,3560,2532],p5:[460,60,1900,1180]};
+const TX={p1:[0,0,1500,1200],k1:[0,0,1500,1200],m1:[0,0,1500,1200],p2:[380,480,1180,787],m2:[300,440,1400,900],p3:[20,0,1440,1080],m3:[0,0,1500,1340],b3:[0,400,1000,940],
+ p4:[54,0,1250,1000],m4:[0,0,1304,1300],k4:[0,0,1304,1300],b4:[0,0,1304,1000],day:[0,0,3560,2532],m5:[0,0,3560,2532],p5:[460,60,1900,1180]};
 const USE=[['p1','k1','m1','name'],['p2','p2','m2','m2'],['p3','b3','m3','m3'],['p4','b4','m4','k4'],['day','p5','m5','m5']];
 
 window.playIntro=function(opt){
@@ -205,7 +205,7 @@ window.playIntro=function(opt){
  const tri=(r)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,r?r.f:null);gl.viewport(0,0,r?r.w:cv.width,r?r.h:cv.height);gl.drawArrays(gl.TRIANGLES,0,3);};
 
  /* resolution: a pixel budget, lowered at the next cut (or at once if it is really slow) */
- let q=1;const budget=opt.budget||(phone?1.05e6:2.7e6);
+ let q=1;const budget=opt.budget||(phone?1.05e6:3.7e6);
  const fit=()=>{const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,phone?2:2.5);let k=Math.min(d,Math.sqrt(budget/(w*h)))*q;const W=Math.round(w*k),H=Math.round(h*k);
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}size(S,W,H);size(b1,W/4,H/4);size(b2,W/4,H/4);size(c1,W/16,H/16);size(c2,W/16,H/16);};
  const port=()=>innerWidth/innerHeight<.85;
