@@ -87,7 +87,7 @@ async function load(room){
  // phones: at most 512 px per material texture, before anything reaches the GPU
  if(matchMedia('(hover:none)').matches){const done=new Set();g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(!t||!t.isTexture||!t.image||done.has(t.source))continue;done.add(t.source);const w=t.image.width,h=t.image.height,f=(w>=4000&&w===2*h?2048:512)/Math.max(w,h);if(!(f<1))continue;const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*f));c.height=Math.max(1,Math.round(h*f));c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image.close&&t.image.close();t.source.data=c;t.needsUpdate=true;}});}
  // one model, two flats: the end T3 (balcony on three sides) and the middle T3 (balcony on two)
- {const out=[];g.scene.traverse(o=>{const v=o.userData&&o.userData.variant;if(v&&v!==TIPO)out.push(o);});for(const o of out)o.removeFromParent();if(TIPO==='meio'){if(meta.walk_meio)meta.walk=meta.walk_meio;if(meta.plan&&meta.plan.img_meio)meta.plan.img=meta.plan.img_meio;
+ {const out=[];g.scene.traverse(o=>{const v=o.userData&&o.userData.variant;if(v&&v!==TIPO)out.push(o);});for(const o of out)o.removeFromParent();if(TIPO==='meio'){for(const p of Object.values(meta.panos||{}))if(p.img_meio)p.img=p.img_meio;if(meta.walk_meio)meta.walk=meta.walk_meio;if(meta.plan&&meta.plan.img_meio)meta.plan.img=meta.plan.img_meio;
   if(meta.backdrop_meio){const T=await new THREE.TextureLoader().loadAsync(BASE+meta.backdrop_meio).catch(()=>null);
    if(T){const S=new Set();g.scene.traverse(o=>{if(o.isMesh&&/Backdrop/.test(o.name))for(const m of [].concat(o.material))for(const k of ['map','emissiveMap']){const t=m[k];if(!t||t===T)continue;
      if(!S.size){T.flipY=t.flipY;T.colorSpace=t.colorSpace;T.wrapS=t.wrapS;T.wrapT=t.wrapT;T.channel=t.channel;T.offset.copy(t.offset);T.repeat.copy(t.repeat);T.anisotropy=t.anisotropy;T.needsUpdate=true;}S.add(t);m[k]=T;m.needsUpdate=true;}});
@@ -232,7 +232,7 @@ photo.load=async k=>{const p=meta.panos&&meta.panos[k];if(!p||photo.tex[k]||phot
  catch(e){delete meta.panos[k];}
  delete photo.busy[k];};
 /* 360s whose doors still differ from the walk stay out until they are rendered from this same model */
-const WAIT=['Jantar','Suite','Quarto 2','Quarto 3','Varanda'];
+const WAIT=['Suite','Quarto 2','Quarto 3','Varanda'];
 photo.step=(dt,moving)=>{if(meta.panos&&!photo.trim){photo.trim=1;meta.panos={...meta.panos};for(const k of WAIT)delete meta.panos[k];}const M=meta.panos;if(!M||Q.get('foto')==='0')return;const P=camera.position;photo.still=moving?0:photo.still+dt;
  if(M[lastRoom])photo.load(lastRoom);let k=null;
  if(!moving&&photo.still>.25){k=photo.cur;if(!k){let bd=.95;for(const n in M){if(n!==lastRoom&&!(n==='Jantar'&&lastRoom==='Sala')&&!(n==='Sala'&&lastRoom==='Jantar')&&!(n==='Closet'&&lastRoom==='Suite'))continue;const d=Math.hypot(M[n].pos[0]-P.x,M[n].pos[2]-P.z);if(d<bd){bd=d;k=n;}}}}
