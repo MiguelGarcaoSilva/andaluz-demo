@@ -5,6 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Andaluz · Visita 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap">
 <style>
  html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:Lato,system-ui,sans-serif;color:#fff}
  canvas{display:block;touch-action:none}
@@ -97,7 +99,7 @@ function clampWalk(p){const W=meta.walk||[];if(!W.length)return p;let best=null,
  for(const r of W){const x=Math.min(Math.max(p.x,Math.min(r[0],r[2])),Math.max(r[0],r[2])),z=Math.min(Math.max(p.z,Math.min(r[1],r[3])),Math.max(r[1],r[3]));const d=(x-p.x)**2+(z-p.z)**2;if(d<bd){bd=d;best=[x,z,r[4]??0];}}
  p.x=best[0];p.z=best[1];p.y=best[2]+(meta.eye||1.6);return p;}
 // ── dollhouse overview: the model cut at ~2.25 m (no ceiling), orbiting; click a room to fly down into it
-let mode='walk',orb=null,fly=null,BG=null;const clipPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
+let lift=null,mode='walk',orb=null,fly=null,BG=null;const clipPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
 function bounds(){const W=meta.walk||[];let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,y=1e9;
  for(const r of W){x0=Math.min(x0,r[0],r[2]);x1=Math.max(x1,r[0],r[2]);z0=Math.min(z0,r[1],r[3]);z1=Math.max(z1,r[1],r[3]);y=Math.min(y,r[4]??0);}
  return {cx:(x0+x1)/2,cz:(z0+z1)/2,ext:Math.max(x1-x0,z1-z0,6),y:y<1e8?y:0};}
@@ -109,16 +111,16 @@ let outside=null;function setOutside(hide){const B=bounds(),W=meta.walk||[];if(!
   const bb=new THREE.Box3();scene.traverse(o=>{if(!o.isMesh)return;bb.setFromObject(o);if(bb.max.x<x0||bb.min.x>x1||bb.max.z<z0||bb.min.z>z1||bb.max.y<B.y-1)outside.push(o);});}
  for(const o of outside)o.visible=!hide;}
 function startTop(instant){const B=bounds();setOutside(true);
- clipPlane.constant=B.y+(meta.cut||2.25);renderer.clippingPlanes=[clipPlane];
+ const cut=B.y+(meta.cut||2.25);clipPlane.constant=cut+(meta.lift||3.5);renderer.clippingPlanes=[clipPlane];lift={from:clipPlane.constant,to:cut,t:-.35};
  if(BG===null)BG=scene.background;scene.background=new THREE.Color(0x1a1b1f);
- orb={c:new THREE.Vector3(B.cx,B.y,B.cz),az:orb?orb.az:yaw+Math.PI*.15,el:.92,r:B.ext*.95+5,auto:true};
+ orb={c:new THREE.Vector3(B.cx,B.y,B.cz),az:orb?orb.az:yaw+Math.PI*.15,el:instant?.5:.92,r:(B.ext*.95+5)*(instant?1.35:1),r1:B.ext*.95+5,auto:true};
  document.body.classList.add('top');target=null;
  if(instant){mode='top';camera.position.copy(orbitPose());camera.quaternion.copy(orbitQuat());}
  else flyTo(orbitPose(),orbitQuat(),1.6,false,()=>mode='top');}
 function flyTo(p1,q1,dur,entering,done){const p0=camera.position.clone();
  const c=entering?new THREE.Vector3(p1.x,Math.max(p0.y*.55,clipPlane.constant+1.2),p1.z):new THREE.Vector3(p0.x,p1.y,p0.z);
  fly={p0,c,p1,q0:camera.quaternion.clone(),q1,t:0,dur,entering,done};mode='fly';}
-function enterAt(p,look){const e=clampWalk(new THREE.Vector3(p.x,0,p.z));
+function enterAt(p,look){if(lift){clipPlane.constant=lift.to;lift=null;}const e=clampWalk(new THREE.Vector3(p.x,0,p.z));
  if(look)lookAngles([e.x,e.y,e.z],look);else{const f=new THREE.Vector3();camera.getWorldDirection(f);yaw=Math.atan2(-f.x,-f.z);pitch=-.06;}
  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));
  flyTo(e,q,2.0,true,()=>{mode='walk';setOutside(false);renderer.clippingPlanes=[];if(BG!==null)scene.background=BG;document.body.classList.remove('top');});}
@@ -129,7 +131,7 @@ function buildChips(){chipBox.innerHTML='';chipList=[];const B=bounds();
    return {name:r.name,p:new THREE.Vector3(cx,B.y+.9,cz),go:vp?new THREE.Vector3(...vp.pos):new THREE.Vector3(cx,0,cz),look:vp?vp.look:null};})
   :(meta.viewpoints||[]).map(v=>({name:v.name,p:new THREE.Vector3(v.pos[0],B.y+.9,v.pos[2]),go:new THREE.Vector3(...v.pos),look:v.look}));
  for(const c of src){const b=document.createElement('button');b.textContent=c.name;b.onclick=e=>{e.stopPropagation();if(mode==='top')enterAt(c.go,c.look);};chipBox.appendChild(b);chipList.push({...c,el:b});}}
-function placeChips(){const show=mode==='top';chipBox.style.display=show?'':'none';if(!show)return;
+function placeChips(){const show=mode==='top'&&!lift;chipBox.style.display=show?'':'none';if(!show)return;
  for(const c of chipList){const v=c.p.clone().project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;
   c.el.style.opacity=vis?1:0;c.el.style.left=((v.x+1)/2*innerWidth)+'px';c.el.style.top=((1-v.y)/2*innerHeight)+'px';}}
 // look by dragging, walk by click
@@ -152,7 +154,8 @@ addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
- if(mode==='top'&&orb){if(orb.auto)orb.az+=dt*.06;camera.position.copy(orbitPose());camera.quaternion.copy(orbitQuat());}
+ if(mode==='top'&&orb){if(lift){lift.t=Math.min(1,lift.t+dt/2.4);const q=Math.max(0,lift.t),e=q*q*(3-2*q);clipPlane.constant=lift.from+(lift.to-lift.from)*e;if(lift.t>=1)lift=null;}
+  if(orb.auto){const a=1-Math.exp(-dt*1.3);orb.el+=(.92-orb.el)*a;orb.r+=(orb.r1-orb.r)*a;orb.az+=dt*.06;}camera.position.copy(orbitPose());camera.quaternion.copy(orbitQuat());}
  else if(mode==='fly'&&fly){fly.t=Math.min(1,fly.t+dt/fly.dur);const t=fly.t,k=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,u=1-k;
   camera.position.set(u*u*fly.p0.x+2*u*k*fly.c.x+k*k*fly.p1.x,u*u*fly.p0.y+2*u*k*fly.c.y+k*k*fly.p1.y,u*u*fly.p0.z+2*u*k*fly.c.z+k*k*fly.p1.z);
   camera.quaternion.slerpQuaternions(fly.q0,fly.q1,Math.min(1,k*1.15));
