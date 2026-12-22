@@ -27,6 +27,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .shade{position:fixed;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(12,10,8,.55),transparent 20%,transparent 70%,rgba(12,10,8,.6))}
 body.card .layer{filter:blur(16px) brightness(.55)}
 @media (max-width:760px){#flat::after,#building::after{content:'';position:absolute;inset:auto 0 0 0;height:34%;pointer-events:none;background:linear-gradient(transparent,rgba(24,19,16,.8) 26%,rgba(24,19,16,.92))}}
+/* walk to the pool */
+#pool{position:fixed;z-index:4;pointer-events:none;transform-origin:0 0;opacity:0;object-fit:cover}
+body.pool header,body.pool #foot,body.pool .shade,body.pool .dot{opacity:0!important;pointer-events:none;transition:opacity .3s}
 /* turning building */
 #building{z-index:1}
 #volta{background:radial-gradient(90% 80% at 50% 52%,#5d4e48 0,#463a36 55%,#352b29 100%);touch-action:none;cursor:grab}
@@ -248,7 +251,7 @@ async function go(k,F,push=true){if(k===cur||busy)return;if(k==='volta'||cur==='
  else{T(from,'scale(1.25)','50% 50%');await wait(300);$('#'+from).classList.remove('on');T(k,'none');$('#'+k).classList.add('on');}
  cur=k;document.body.dataset.s=k;copy(k);marks();if(push)history.pushState({k,floor},'','#'+k);
  await wait(1100);$('#'+k).classList.add('ready');tools();busy=false;}
-function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=!f;$('#sun').hidden=!(t||f&&hasNight);$('#above').hidden=f||cur==='rua';if(cur==='rua')$('#tools').hidden=true;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
+function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=!f;$('#sun').hidden=!(t||f&&hasNight);if(r)poolLoad();$('#above').hidden=f||cur==='rua';if(cur==='rua')$('#tools').hidden=true;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
 let hasNight=false;
 function sunTo(v){for(const id of ['#flat','#topo']){$(id+' .night').style.opacity=v;$(id+' canvas').dataset.night=v;}}
 $('#above').onclick=()=>go({roof:'topo',topo:'roof',building:'volta',volta:'building'}[cur]);
@@ -258,8 +261,18 @@ addEventListener('popstate',e=>{const s=e.state||{k:'building'};if(card.classLis
 /* ── points and the room card ── */
 const thumb=u=>u.includes('/pano/')?u.replace('/pano/','/mini/pano-').replace('_still',''):u.replace('renders/','renders/mini/');
 const card=$('#card'),fig=$('#card figure'),im=$('#card .im img');let list=[],at=0,lastDot=null;
+/* The way to the pool: a rendered walk that starts on this very picture (its centred 16:9 part) and ends at the water, where the 360 opens. A tap skips it. */
+let pool=null;const PV_=innerWidth/innerHeight<.8;
+function poolLoad(){if(pool||matchMedia('(prefers-reduced-motion:reduce)').matches||navigator.connection&&navigator.connection.saveData)return;pool=document.createElement('video');Object.assign(pool,{muted:true,playsInline:true,preload:'auto',src:'renders/tour/piscina'+(PV_?'_v':'')+'.mp4'});pool.setAttribute('playsinline','');pool.id='pool';document.body.append(pool);}
+async function toPool(){if(!pool||pool.readyState<3||busy)return;busy=true;const b=box('roof'),h=b.W*9/16,x=st.roof.ox,y=st.roof.oy+(b.H-h)/2,w=PV_?h*.8:b.W,l=PV_?x+(b.W-w)/2:x;
+ // from its place on the picture to filling the screen
+ const s=Math.max(innerWidth/w,innerHeight/h)*1.001,fx=(innerWidth-w*s)/2-l,fy=(innerHeight-h*s)/2-y;pool.style.cssText=`left:${l}px;top:${y}px;width:${w}px;height:${h}px;transition:none;transform:${PV_?`translate(${fx}px,${fy}px) scale(${s})`:'none'};opacity:0`;pool.currentTime=0;pool.offsetWidth;document.body.classList.add('pool');
+ try{await pool.play();}catch(e){busy=false;document.body.classList.remove('pool');return;}
+ pool.style.transition='opacity .45s ease,transform 1.5s cubic-bezier(.4,0,.2,1)';pool.style.opacity=1;pool.style.transform=`translate(${fx}px,${fy}px) scale(${s})`;
+ await new Promise(r=>{let n=0,last=-1;const iv=setInterval(()=>{if(pool.ended||pool.currentTime===last&&++n>8)end();else if(pool.currentTime!==last){n=0;last=pool.currentTime;}},150),end=()=>{clearInterval(iv);removeEventListener('pointerdown',end,true);removeEventListener('keydown',end,true);r();};addEventListener('pointerdown',end,true);addEventListener('keydown',end,true);});
+ busy=false;setTimeout(()=>{pool.style.transition='opacity .6s ease';pool.style.opacity=0;pool.pause();document.body.classList.remove('pool');},650);}
 function points(k){const L=$('#'+k+' .layer');$$('.dot',L).forEach(d=>d.remove());
- SCENES[k].pts.forEach((p,i)=>{const b=document.createElement('button');b.className='dot';b.style.left=p.x*100+'%';b.style.top=p.y*100+'%';b.style.transitionDelay=i*60+'ms';b.innerHTML='<i></i><div class="pv"></div><span></span>';b.lastChild.textContent=p.n;$('.pv',b).style.backgroundImage=`url(${thumb(p.c[0])})`;if(p.y<.36)b.classList.add('low');b.onclick=()=>{if(moved<6)openCard(k,i,b);};L.append(b);p.el=b;});}
+ SCENES[k].pts.forEach((p,i)=>{const b=document.createElement('button');b.className='dot';b.style.left=p.x*100+'%';b.style.top=p.y*100+'%';b.style.transitionDelay=i*60+'ms';b.innerHTML='<i></i><div class="pv"></div><span></span>';b.lastChild.textContent=p.n;$('.pv',b).style.backgroundImage=`url(${thumb(p.c[0])})`;if(p.y<.36)b.classList.add('low');b.onclick=async()=>{if(moved>=6)return;if(k==='roof'&&p.n==='Piscina')await toPool();if(cur===k)openCard(k,i,b);};L.append(b);p.el=b;});}
 /* 360 viewer, loaded on first use */
 const pano=$('#pano'),PV={};
 async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.classList.remove('on');$('#look').hidden=true;PV.run=false;$('#pins').replaceChildren();PV.pins=[];if(!def)return;
