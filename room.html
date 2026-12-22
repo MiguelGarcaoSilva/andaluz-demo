@@ -63,6 +63,9 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
 const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const SMALL=matchMedia('(hover:none)').matches,BASE='rooms/',TIPO=Q.get('tipo')==='meio'?'meio':'ponta';
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(hover:none)').matches?1.6:2));renderer.setSize(innerWidth,innerHeight);
+/* print curve after AgX, fitted to the path traced sala: deeper shadows, a little more colour. The 360s get the same curve when they are installed (grade_foto.py) */
+{const c=THREE.ShaderChunk.tonemapping_pars_fragment,i=c.indexOf('vec3 AgXToneMapping'),j=c.indexOf('return color;',i);if(i>0&&j>0)THREE.ShaderChunk.tonemapping_pars_fragment=c.slice(0,j)+'color=clamp(color,0.,1.);color=pow(color,1.+.36*pow(1.-color,vec3(1.5)));'+c.slice(j);}
+const EYE={'Entrada':.5,'Distribuição':.65,'Estendal':.6,'Closet':.35,'WC suite':.25,'WC serviço':.15,'Casa de banho':.15,'Cozinha':.3,'Quarto 2':.2,'Quarto 3':.2,'Suite':.15};let eye=0,eyeT=0,eyeSnap=true;
 renderer.toneMapping=THREE.AgXToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,3000);
 const pmrem=new THREE.PMREMGenerator(renderer);const TL=new THREE.TextureLoader();
@@ -117,6 +120,14 @@ ${p&&b?'vec3 q=clamp(vMW,mA+.001,mB-.001),iR=1./(abs(R)+1e-5)*sign(R+1e-9);vec3 
   o.material=Array.isArray(o.material)?out:out[0];
   if(o.geometry.boundingBox===null)o.geometry.computeBoundingBox();
   floorMeshes.push(o);});
+ // sheers: seen along the pleat there is more cloth in the way, so folds read as folds
+ // tree crown: light reaches the outer leaves, the inside stays dark
+ {const crown=[],B=new THREE.Box3();g.scene.traverse(o=>{if(!o.isMesh)return;const n=o.material.name||'';
+   if(/^Sheer/.test(n)&&!o.material.userData.v){const m=o.material;m.userData.v=1;m.opacity=.74;m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float c=abs(dot(normalize(vNormal),normalize(vViewPosition)));diffuseColor.a=1.-pow(1.-min(diffuseColor.a,.985),1./max(c,.16));diffuseColor.rgb*=mix(.80,1.03,smoothstep(.1,.95,c));}');};m.customProgramCacheKey=()=>'sheer';m.needsUpdate=true;}
+   if(/^LeafTone/.test(n)){crown.push(o);B.expandByObject(o);}
+   if(/^TVScreen/.test(n)){o.material.envMapIntensity=.45;o.material.roughness=.08;}});
+  if(crown.length){const C=B.getCenter(new THREE.Vector3()),R=B.getSize(new THREE.Vector3()).multiplyScalar(.5),v=new THREE.Vector3();for(const o of crown){const p=o.geometry.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).sub(C).divide(R);const d=Math.min(1,v.length()),k=(.20+.62*Math.pow(d,2.2))*(1-.30*Math.max(-1,Math.min(1,v.x)))*(1+.16*v.y);c[i*3]=k;c[i*3+1]=k*.96;c[i*3+2]=k*.86;}
+    o.geometry.setAttribute('color',new THREE.BufferAttribute(c,3));o.material.vertexColors=true;o.material.needsUpdate=true;}}}
  scene.add(g.scene);photo.world=g.scene;
  const vp=Q.get('vp');go(vp!==null&&meta.viewpoints&&meta.viewpoints[+vp]?meta.viewpoints[+vp]:meta.panos&&meta.start?meta.start:meta.spawn,true);if(SMALL&&Q.get('ui')!=='0'){const h=document.createElement('div');h.id='hint';h.textContent='Arraste para olhar, use o círculo para andar';document.body.append(h);setTimeout(()=>{h.style.opacity=0;},5200);setTimeout(()=>h.remove(),6000);}if(Q.get('ui')==='0'){document.getElementById('help').remove();document.getElementById('ui').style.display='none';}
  const ui=document.getElementById('ui');{const b=document.createElement('button');b.textContent='← Voltar';b.id='back';b.onclick=()=>{if(mode!=='walk'){backIn();return;}document.getElementById('fade').style.opacity=1;setTimeout(()=>{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)history.back();else location.replace('index.html#'+(ROOM==='rooftop'?'roof':'flat'));},450);};ui.appendChild(b);}
@@ -304,7 +315,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
    if(camera.position.distanceTo(target.p)<.01&&target.t>=1)target=null;}
   if(mv||path&&path.s<path.len||target)camera.position.y=y0+((meta.eye||1.6)-y0)*(1-Math.exp(-dt*6));
   photo.step(dt,!!(f||s||mv||target||path&&path.s<path.len));}
- if(mode==='walk')camera.rotation.set(pitch,yaw,0,'YXZ');sky.visible=mode==='walk'||clipPlane.constant>=NOCUT;sky.position.copy(camera.position);renderer.render(scene,camera);hud();placeChips();});
+ if(mode==='walk'){const g=EYE[lastRoom]||0,n=performance.now(),d=Math.min(.1,(n-eyeT)/1000);eyeT=n;eye+=(g-eye)*(eyeSnap?1:1-Math.exp(-d*2.6));eyeSnap=false;renderer.toneMappingExposure=Math.pow(2,(meta&&meta.exposure||0)+eye);camera.rotation.set(pitch,yaw,0,'YXZ');}sky.visible=mode==='walk'||clipPlane.constant>=NOCUT;sky.position.copy(camera.position);renderer.render(scene,camera);hud();placeChips();});
 fetch(BASE+ROOM+'.json',{cache:'no-store'}).then(r=>{if(!r.ok||!(r.headers.get('content-type')||'').includes('json')){location.replace('index.html#flat');return;}
  load(ROOM).catch(e=>{document.getElementById('load').innerHTML='<div style="text-align:center;line-height:2;letter-spacing:0;text-transform:none">Não foi possível abrir a vista 3D.<br><a style="color:#fff" href="index.html">Voltar ao edifício</a></div>';console.error(e);});}).catch(()=>location.replace('index.html#flat'));
 </script>
