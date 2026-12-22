@@ -83,6 +83,8 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
 #pano.on{opacity:1;pointer-events:auto}#pano:active{cursor:grabbing}
 #pins{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #pins span{position:absolute;left:0;top:0;padding:5px 10px;border-radius:999px;background:rgba(22,19,15,.66);font-size:12.5px;white-space:nowrap;will-change:transform;transition:opacity .3s}
+#pins button{position:absolute;left:0;top:0;min-height:44px;padding:0 18px 0 14px;border-radius:999px;background:var(--ink);color:#231c14;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:auto;will-change:transform;transition:opacity .3s}
+#pins button::before{content:'';display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:50%;background:var(--cu)}
 #look{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(22,19,15,.7);font-size:13px;pointer-events:none;transition:opacity .5s;white-space:nowrap}
 #walk{min-height:36px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.14);font-weight:700;color:inherit;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
 #walk:hover{background:rgba(255,255,255,.26)}
@@ -126,7 +128,7 @@ html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .sh
  <div id="say"><h1></h1><p></p></div>
  <div id="tools" hidden><label>Piso <select id="floorSel"></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><a id="walk" href="room.html?room=apt">Passear pela casa</a></div>
 </div>
-<div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><div id="pins" aria-hidden="true"></div><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><div id="pins"></div><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
 <script src="intro_b.js"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -149,13 +151,15 @@ const ROOMS={
 /* path-traced 360s: image, start u (0-1 across the panorama), start pitch. renders/pano/panos.json overrides these */
 /* labels inside a 360: text, x and y as fractions of the panorama */
 const PINS={'Cozinha':[['Arca',0.5539,0.4641],['Frigorífico',0.5687,0.5451],['Placa',0.6836,0.6374],['Exaustor',0.6885,0.5007],['Lava-louça',0.8133,0.6465],['Máquina da louça',0.7915,0.7644],['Forno',0.9059,0.6193],['Micro-ondas',0.9059,0.5121]]};
-const PANOS={'Cozinha':['renders/pano/cozinha_v12.jpg',0.545,-5.0],'Jardim':['renders/pano/rooftop-jardim.jpg',0.57,-5.0],'Deck':['renders/pano/rooftop-deck.jpg',0.51,-3.0],'Varanda':['renders/pano/varanda.jpg',0.76,-5.0],'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
+/* passages between 360s: destination, x and y as fractions of the panorama */
+const GOTO={"Deck":[["Piscina",0.5395,0.5172],["Convívio",0.0099,0.5221]],"Piscina":[["Deck",0.026,0.5558]],"Jardim":[["Ginásio",0.0833,0.5153]],"Convívio":[["Deck",0.0958,0.5026],["Ginásio",0.5826,0.5199]],"Ginásio":[["Convívio",0.3834,0.5199],["Jardim",0.8931,0.5153]]};
+const PANOS={'Ginásio':['renders/pano/rooftop-ginasio.jpg',0.59,-4.0],'Convívio':['renders/pano/rooftop-convivio.jpg',0.3,-4.0],'Piscina':['renders/pano/rooftop-piscina.jpg',0.52,-9.0],'Cozinha':['renders/pano/cozinha_v12.jpg',0.545,-5.0],'Jardim':['renders/pano/rooftop-jardim.jpg',0.57,-5.0],'Deck':['renders/pano/rooftop-deck.jpg',0.51,-3.0],'Varanda':['renders/pano/varanda.jpg',0.76,-5.0],'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
 const SCENES={
  rua:{w:2560,h:1636,fx:.5,fy:.5,h1:'A chegada a casa',p:'A entrada do edifício, vista da rua.',pts:[]},
  building:{w:2560,h:1821,fx:innerWidth<760?.64:.42,fy:.3,h1:'Escolha o seu piso',p:'Os T3 já se podem visitar. Os T4, do lado esquerdo, chegam em breve.'},
  flat:{w:1920,h:1080,fx:.5,fy:.5,h1:'',p:'T3 tipo, cerca de 150 m². Toque num ponto para ver a divisão.',pts:[]},
  roof:{w:2560,h:1636,fx:.62,fy:.5,h1:'O rooftop',p:'Deck, piscina, jardim e convívio. Toque num ponto para ver.',
-  pts:[{n:'Convívio',x:.13,y:.42,c:['renders/rooftop_convivio.jpg','Zona de estar envidraçada, com o ginásio ao lado.',null,1]},{n:'Ginásio',x:.30,y:.55,c:['renders/rooftop_ginasio.jpg','Ginásio envidraçado, ao lado do convívio.',null,1]},{n:'Deck',x:0.56,y:0.66,c:['renders/pano/rooftop-deck_still.jpg','Deck em madeira ao nível da piscina, sob a curva da cobertura em cobre.',null,0]},{n:'Jardim',x:0.05,y:0.6,c:['renders/pano/rooftop-jardim_still.jpg','Canteiros em pedra escura com alfazema e oliveiras, no topo norte do edifício.',null,0]}]}};
+  pts:[{n:'Deck',x:0.56,y:0.66,c:['renders/pano/rooftop-deck_still.jpg','Deck em madeira ao nível da piscina, sob a curva da cobertura em cobre.',null,0]},{n:'Jardim',x:0.05,y:0.6,c:['renders/pano/rooftop-jardim_still.jpg','Canteiros em pedra escura com alfazema e oliveiras, no topo norte do edifício.',null,0]},{n:'Piscina',x:0.605,y:0.49,c:['renders/pano/rooftop-piscina_still.jpg','Piscina com zona rasa para crianças, aberta sobre os telhados da cidade.',null,0]},{n:'Convívio',x:0.13,y:0.42,c:['renders/pano/rooftop-convivio_still.jpg','Zona de estar envidraçada, com mesa comprida, bar e vista para o terraço.',null,1]},{n:'Ginásio',x:0.3,y:0.55,c:['renders/pano/rooftop-ginasio_still.jpg','Ginásio envidraçado, ao lado do convívio e virado para o jardim.',null,1]}]}};
 /* ── layout: every layer covers the screen and can be dragged ── */
 const st={};for(const k in SCENES)st[k]={ox:null,oy:null};
 function box(k){const S=SCENES[k],s=Math.max(innerWidth/S.w,innerHeight/S.h);return {W:S.w*s,H:S.h*s,s};}
@@ -248,9 +252,9 @@ async function openPano(name){const def=PANOS[name],tk=PV.tk=(PV.tk||0)+1;pano.c
  const w=pano.clientWidth,h=pano.clientHeight;PV.r.setSize(w,h,false);PV.c.aspect=w/h;PV.c.fov=w/h<1?85:68;PV.c.updateProjectionMatrix();
  const f=n=>{if(!PV.run||tk!==PV.tk)return;const dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;if(PV.auto)PV.lon+=dt*3.2;
   const a=PV.lon*Math.PI/180,b=PV.lat*Math.PI/180;PV.c.lookAt(Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a));PV.r.render(PV.s,PV.c);
-  for(const q of PV.pins){const w=q.v.clone().multiplyScalar(5).project(PV.c),ok=w.z<1&&Math.abs(w.x)<.94&&Math.abs(w.y)<.9;q.e.style.opacity=ok?1:0;q.e.style.transform=`translate(${(w.x+1)/2*pano.clientWidth}px,${(1-w.y)/2*pano.clientHeight}px) translate(-50%,-50%)`;}
+  for(const q of PV.pins){const w=q.v.clone().multiplyScalar(5).project(PV.c),ok=w.z<1&&Math.abs(w.x)<.94&&Math.abs(w.y)<.9;q.e.style.opacity=ok?1:0;q.e.style.visibility=ok?'visible':'hidden';q.e.style.transform=`translate(${(w.x+1)/2*pano.clientWidth}px,${(1-w.y)/2*pano.clientHeight}px) translate(-50%,-50%)`;}
   requestAnimationFrame(f);};
- requestAnimationFrame(f);PV.pins=(PINS[name]||[]).map(([t,x,y])=>{const e=document.createElement('span');e.textContent=t;$('#pins').append(e);const o=x*2*Math.PI,a=(.5-y)*Math.PI;return {e,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))};});
+ requestAnimationFrame(f);PV.pins=[...(PINS[name]||[]),...(GOTO[name]||[]).filter(g=>list.some(p=>p.n===g[0])).map(g=>[...g,1])].map(([t,x,y,to])=>{const e=document.createElement(to?'button':'span');e.textContent=t;if(to){e.setAttribute('aria-label','Ir para '+t);e.onclick=()=>show(list.findIndex(p=>p.n===t));e.onpointerenter=e.onfocus=()=>{PV.auto=false;};}$('#pins').append(e);const o=x*2*Math.PI,a=(.5-y)*Math.PI;return {e,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))};});
  pano.classList.add('on');$('#look').hidden=false;$('#look').style.opacity=1;}
 {let d=null;pano.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};PV.auto=false;pano.setPointerCapture(e.pointerId);$('#look').style.opacity=0;});
  pano.addEventListener('pointermove',e=>{if(!d)return;const k=PV.c.fov/pano.clientHeight;PV.lon-=(e.clientX-d.x)*k;PV.lat=Math.max(-70,Math.min(70,PV.lat+(e.clientY-d.y)*k));d={x:e.clientX,y:e.clientY};});
@@ -263,7 +267,7 @@ function closeCard(){if(!card.classList.contains('on'))return;card.classList.rem
 $('#x').onclick=closeCard;$('#pv').onclick=()=>show(at-1);$('#nx').onclick=()=>show(at+1);card.onclick=e=>{if(e.target===card)closeCard();};
 $('#card .im').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=e.currentTarget.getBoundingClientRect();im.style.transform=`translate(${(.5-(e.clientX-r.left)/r.width)*4}%,${(.5-(e.clientY-r.top)/r.height)*4}%)`;});
 addEventListener('keydown',e=>{const c=card.classList.contains('on');if(e.key==='Escape'){c?closeCard():go('building');}if(c&&e.key==='ArrowLeft')show(at-1);if(c&&e.key==='ArrowRight')show(at+1);
- if(c&&e.key==='Tab'){const f=[$('#x'),$('#pv'),$('#nx'),...$$('#strip button')],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?f.length-1:1))%f.length].focus();}});
+ if(c&&e.key==='Tab'){const f=[$('#x'),...$$('#pins button').filter(e=>e.style.visibility==='visible'),$('#pv'),$('#nx'),...$$('#strip button')],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?f.length-1:1))%f.length].focus();}});
 $('#sun input').oninput=e=>{const v=e.target.value/100;$('#flat .night').style.opacity=v;$('#flatlive').dataset.night=v;};
 /* ── start: final top view if it exists, otherwise the provisional one ── */
 (async()=>{
