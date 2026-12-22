@@ -43,7 +43,7 @@ body.card .layer{filter:blur(16px) brightness(.55)}
 #mapa h3{margin:26px 0 4px;font-size:15px;font-weight:700;color:#e9b98f}
 #mapa dl{margin:0}#mapa .it{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}
 #mapa dt{font-weight:700;font-size:16px}#mapa dd{margin:0;grid-column:1;font-size:15px;line-height:1.45;opacity:.86}
-#mapa .it button{grid-column:2;grid-row:1/3;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:14px;white-space:nowrap}#mapa .it button:hover{background:rgba(255,255,255,.2)}
+#mapa .it .go{grid-column:2;grid-row:1/3;display:grid;gap:8px;justify-items:end}#mapa .it button{min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:14px;white-space:nowrap}#mapa .it button:hover{background:rgba(255,255,255,.2)}
 #mapa .no{margin:22px 0 0;font-size:14px;line-height:1.5;opacity:.75}
 /* the roof lifts off in the view from above: .com = complete picture, .capa = the canopy alone */
 #topo .com,#topo .capa{position:absolute;inset:0;pointer-events:none;visibility:hidden}
@@ -331,7 +331,7 @@ addEventListener('popstate',e=>{const s=e.state||{k:'building'};if(card.classLis
 const MAPA=[['Interiores',[
  ['Portas','Porta de segurança na entrada, com 2,10 m de altura. Portas interiores de abrir e de correr, em branco mate.','Quarto 2',.835,.56],
  ['Pavimento','Flutuante em carvalho.','Sala',.93,.69],['Rodapés','Embutidos, de 7 cm.','Quarto 3',.27,.752],['Paredes','Pintura em branco quente.','Jantar',.235,.47],
- ['Tetos','Com sancas para cortinados e detalhes curvos.','Jantar',.615,.345],['Roupeiros','Portas de batente em branco, interior em melamina de linho.','Quarto 2',.163,.5]]],
+ ['Tetos','Com sancas para cortinados e detalhes curvos.','Jantar',.615,.345],['Roupeiros','Portas de batente em branco, interior em melamina de linho.','Closet',.678,.5,['Quarto 2',.163,.5]]]],
 ['Cozinha',[
  ['Bancada e parede','Cerâmico tipo Patagónia entre os móveis.','Cozinha',.742,.55],['Móveis','Inferiores lacados em taupe, superiores em rose gold com LED embutido, interiores em antracite.','Cozinha',.735,.4],
  ['Lava-louça e misturadora','Em cobre.','Cozinha',.813,.615],['Eletrodomésticos Miele','Forno, micro-ondas, máquina da louça, frigorífico, arca vertical, placa de indução e exaustor, encastrados. Máquinas de lavar e de secar roupa de livre instalação.','Cozinha',.905,.56]]],
@@ -343,16 +343,16 @@ const MAPA=[['Interiores',[
 ['Incluído, mas sem imagem',[
  ['Estores','Blackouts elétricos interiores.'],['Climatização','Ar condicionado por conduta.'],['Ventilação','VMC de duplo fluxo com recuperação de calor.'],['Águas quentes','Bomba de calor.'],['Aspiração central','Aspiração central completa de sólidos.'],
  ['Som ambiente','Sistema centralizado, rádio FM com bluetooth em todas as divisões.'],['Alarme','Na porta e no hall de entrada, com ligação ao telemóvel.'],['Vídeo porteiro','A cores.'],['Eficiência energética','Painéis fotovoltaicos, tomada de carregamento por fração em cada box e pré-classificação energética A.']]]];
-const ONDE={'Sala':'na sala','Jantar':'no jantar','Cozinha':'na cozinha','Quarto 2':'no quarto 2','Quarto 3':'no quarto 3','Varanda':'na varanda','#roof':'o rooftop','#parque':'o parque'};
+const ONDE={'Sala':'na sala','Jantar':'no jantar','Cozinha':'na cozinha','Quarto 2':'no quarto 2','Quarto 3':'no quarto 3','Varanda':'na varanda','Closet':'no closet','#roof':'o rooftop','#parque':'o parque'};
 let FOCO=null;
 const mapa=$('#mapa');
-$('#mapa .mb').innerHTML=MAPA.map(([h,L],a)=>`<h3>${h}</h3><dl>${L.map(([t,d,r],b)=>`<div class="it"><dt>${t}</dt><dd>${d}</dd>${r?`<button data-k="${a},${b}" aria-label="Ver ${t.toLowerCase()} ${ONDE[r]}">Ver ${ONDE[r]}</button>`:''}</div>`).join('')}</dl>`).join('')+'<p class="no">Texto do mapa de acabamentos da brochura. Os candeeiros suspensos, os móveis soltos e a decoração que se veem nas imagens são ilustrativos.</p>';
+$('#mapa .mb').innerHTML=MAPA.map(([h,L],a)=>`<h3>${h}</h3><dl>${L.map(([t,d,r,u,v,m],b)=>`<div class="it"><dt>${t}</dt><dd>${d}</dd>${r?`<div class="go">${[r,...m?[m[0]]:[]].map((q,i)=>`<button data-k="${a},${b},${i}" aria-label="Ver ${t.toLowerCase()} ${ONDE[q]}">Ver ${ONDE[q]}</button>`).join('')}</div>`:''}</div>`).join('')}</dl>`).join('')+'<p class="no">Texto do mapa de acabamentos da brochura. Os candeeiros suspensos, os móveis soltos e a decoração que se veem nas imagens são ilustrativos.</p>';
 function mapaOn(v){mapa.classList.toggle('on',v);if(v)$('#mapaX').focus({preventScroll:true});else $('#mapaB').focus({preventScroll:true});}
 $('#mapaB').onclick=()=>mapaOn(!mapa.classList.contains('on'));$('#mapaX').onclick=()=>mapaOn(false);
-mapa.addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(!b)return;const [x,y]=b.dataset.k.split(','),[t,d,r,u,v]=MAPA[x][1][y];mapaOn(false);
+mapa.addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(!b)return;const [x,y,z]=b.dataset.k.split(','),I=MAPA[x][1][y],[t,d]=I,[r,u,v]=+z?I[5]:I.slice(2,5);mapaOn(false);
  if(r==='#roof')return void go('roof');
  if(r==='#parque'){await go('volta');if(cur==='volta'){volta.turn(24);say(t,'De utilização pública, junto às traseiras do edifício.');}return;}
- const i=SCENES.flat.pts.findIndex(p=>p.n===r);if(i>=0){FOCO={t,d,r,u,v};openCard('flat',i,SCENES.flat.pts[i].el);}});
+ const i=SCENES.flat.pts.findIndex(p=>p.n===r);if(i>=0){FOCO={t,d:r==='Closet'?'Closet aberto na suite. Nos quartos, portas de batente em branco e interior em melamina de linho.':d,r,u,v};openCard('flat',i,SCENES.flat.pts[i].el);}});
 $('#toMapa').onclick=()=>{leave();setTimeout(()=>mapaOn(true),260);};
 /* ── points and the room card ── */
 const thumb=u=>u.includes('/pano/')?u.replace('/pano/','/mini/pano-').replace('_still',''):u.replace('renders/','renders/mini/');
