@@ -1,0 +1,46 @@
+[
+ {
+  "slug": "wc-servico",
+  "room": "WC serviço",
+  "img": "wc-servico.jpg",
+  "position": [
+   6.75,
+   1.6,
+   5.05
+  ],
+  "centre": "+X (three.js / glTF world); +Z is at u=0.75, -Z at u=0.25, -X at the left/right edge",
+  "centre_dir": [
+   1,
+   0,
+   0
+  ],
+  "yaw": 161.6,
+  "pitch": -32.3,
+  "yaw_sense": "degrees from the image centre, positive = to the right (towards +Z)",
+  "exposure": 3.45,
+  "width": 6144,
+  "render_s": 603
+ },
+ {
+  "slug": "varanda",
+  "room": "Varanda",
+  "img": "varanda.jpg",
+  "position": [
+   -1.55,
+   1.6,
+   3.6
+  ],
+  "centre": "+X (three.js / glTF world); +Z is at u=0.75, -Z at u=0.25, -X at the left/right edge",
+  "centre_dir": [
+   1,
+   0,
+   0
+  ],
+  "yaw": 94.5,
+  "pitch": -5.2,
+  "yaw_sense": "degrees from the image centre, positive = to the right (towards +Z)",
+  "exposure": 0.45,
+  "width": 6144,
+  "render_s": 451
+ }
+]

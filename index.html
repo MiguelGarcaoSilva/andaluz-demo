@@ -185,6 +185,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 })();
 /* ── content ── */
 const ROOMS={
+ 'WC serviço':['renders/pano/wc-servico_still.jpg','Lavatório preto canelado, cobre e papel de parede em relevo, com porta para a sala.','WC de serviço'],
  'Sala':['renders/sala_01_v2.jpg','Ripado de nogueira e janelas do chão ao teto, viradas a poente.'],
  'Jantar':['renders/sala_02_v2.jpg','Mesa branca sob a sanca oval iluminada, aberta para a sala.'],
  'Cozinha':['renders/cozinha_01_v2.jpg','Pedra Patagonia na bancada, na mesa curva e no chão, com ligação aberta à sala.'],
@@ -194,7 +195,7 @@ const ROOMS={
  'Quarto 3':['renders/quarto3_01.jpg','Quarto virado a nascente, com varanda.'],
  'Casa de banho':['renders/wc_01.jpg','Lavatório em pedra com espelho redondo e torneiras em cobre.']};
 /* path-traced 360s: image, start u (0-1 across the panorama), start pitch. renders/pano/panos.json overrides these */
-const PANOS={'Cozinha':['renders/pano/cozinha_v11.jpg',.86,-12],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
+const PANOS={'WC serviço':['renders/pano/wc-servico.jpg',0.965,-14.0],'Cozinha':['renders/pano/cozinha_v11.jpg',.86,-12],'Suite':['rooms/suite_360.jpg',.80,-6],'Casa de banho':['rooms/wc_360.jpg',.23,-4]};
 const SCENES={
  rua:{w:2560,h:1636,fx:.5,fy:.5,h1:'A chegada a casa',p:'A entrada do edifício, vista da rua.',pts:[]},
  building:{w:2560,h:1821,fx:innerWidth<760?.64:.42,fy:.3,h1:'Escolha o seu piso',p:'Os T3 já se podem visitar. Os T4, do lado esquerdo, chegam em breve.'},
@@ -278,7 +279,7 @@ function marks(){$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dat
 $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));$('#home').onclick=()=>go('building');
 addEventListener('popstate',e=>{const s=e.state||{k:'building'};if(card.classList.contains('on')){closeCard();if(s.k===cur)return;}if(s.floor)floor=s.floor;go(s.k,null,false);});
 /* ── points and the room card ── */
-const thumb=u=>u.replace('renders/','renders/mini/');
+const thumb=u=>u.includes('/pano/')?u.replace('/pano/','/mini/pano-').replace('_still',''):u.replace('renders/','renders/mini/');
 const card=$('#card'),fig=$('#card figure'),im=$('#card .im img');let list=[],at=0,lastDot=null;
 function points(k){const L=$('#'+k+' .layer');$$('.dot',L).forEach(d=>d.remove());
  SCENES[k].pts.forEach((p,i)=>{const b=document.createElement('button');b.className='dot';b.style.left=p.x*100+'%';b.style.top=p.y*100+'%';b.style.transitionDelay=i*60+'ms';b.innerHTML='<i></i><div class="pv"></div><span></span>';b.lastChild.textContent=p.n;$('.pv',b).style.backgroundImage=`url(${thumb(p.c[0])})`;if(p.y<.36)b.classList.add('low');b.onclick=()=>{if(moved<6)openCard(k,i,b);};L.append(b);p.el=b;});}
@@ -317,7 +318,7 @@ $('#sun input').oninput=e=>{const v=e.target.value/100;$('#flat .night').style.o
   const live=()=>{const c=$('#flatlive');c.dataset.deep=`renders/tour/apt_mapa${PV_}.png`;c.dataset.gain='.28';window.vivo&&vivo(c);};document.readyState==='complete'?live():addEventListener('load',live);}
  const J=await fetch(`renders/tour/${V==='apt_dia'?'apt_pontos'+PV_:'apt_prov'}.json`).then(r=>r.json()).catch(()=>[]);
  const A=Array.isArray(J)?J:J.pontos||J.rooms||Object.entries(J).map(([name,p])=>({name,...p}));
- const ORD=Object.keys(ROOMS);SCENES.flat.pts=A.filter(p=>ROOMS[p.name]).sort((a,b)=>ORD.indexOf(a.name)-ORD.indexOf(b.name)).map(p=>({n:p.name,x:p.x,y:p.y,c:ROOMS[p.name]}));
+ const ORD=['Sala','Jantar','Cozinha','Suite','Closet','WC suite','Quarto 2','Quarto 3','Casa de banho','WC serviço','Varanda','Estendal'];SCENES.flat.pts=A.filter(p=>ROOMS[p.name]).sort((a,b)=>ORD.indexOf(a.name)-ORD.indexOf(b.name)).map(p=>({n:p.name,x:p.x,y:p.y,c:ROOMS[p.name]}));
  $('#flat img').decode?.().then(()=>{const i=$('#flat img');SCENES.flat.w=i.naturalWidth;SCENES.flat.h=i.naturalHeight;st.flat.ox=null;place('flat');}).catch(()=>{});
  points('flat');points('roof');relayout();copy('building');marks();
  $('#floorSel').value=floor;const h=location.hash.slice(1);history.replaceState({k:SCENES[h]?h:'building',floor},'');if(h!=='building'&&SCENES[h])go(h,null,false);window.__tour={go,choose,FL,openCard,closeCard,show,SCENES,ready:true};
