@@ -66,6 +66,7 @@
       my = e.clientY / innerHeight - .5;
     });
     const frame = ms => {
+      if (!c.isConnected) return;               // replaced by another picture
       requestAnimationFrame(frame);
       const on = sec.classList.contains('on');
       if (!on || document.hidden) { was = on; return; }

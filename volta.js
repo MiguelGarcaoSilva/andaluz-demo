@@ -17,7 +17,7 @@ window.volta = (() => {
     return im;
   })());
   async function preload() {
-    if (!floors) fetch(DIR + 'volta_pisos.json').then(r => r.json()).then(d => { floors = d; floorsAt = -1; }).catch(() => {});
+    if (!floors) fetch(DIR + 'volta_pisos3.json').then(r => r.json()).then(d => { floors = d; floorsAt = -1; }).catch(() => {});
     await load(HOME).ok;
     const order = [...Array(N).keys()].sort((a, b) => Math.abs(a - HOME) - Math.abs(b - HOME));
     for (let i = 0; i < N; i += 6) await Promise.all(order.slice(i, i + 6).map(k => load(k).ok));
@@ -50,18 +50,18 @@ window.volta = (() => {
     floorsAt = shown;
     if (!floors || !floors[shown]) return;
     for (const [n, polys] of Object.entries(floors[shown])) {
-      const F = n === 'rooftop' ? FL[0] : n === 'RC' ? FL[8] : FL.find(q => q.f === +n[0]), soon = n.endsWith('T4');
+      const F = n === 'rooftop' ? FL[0] : n === 'RC' ? FL[8] : FL.find(q => q.f === +n[0]), soon = n.endsWith('T4'), kind = n.endsWith('_P') ? 'ponta' : n.endsWith('_M') ? 'meio' : null;
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       p.setAttribute('d', polys.map(a => 'M' + a.reduce((s, v, k) => s + (k ? (k % 2 ? ',' : 'L') : '') + v, '') + 'Z').join(''));
       p.setAttribute('class', soon ? 'soon' : '');
-      p.F = F; p.soon = soon;
+      p.F = F; p.soon = soon; p.kind = kind;
       const xs = polys[0].filter((_, k) => k % 2 === 0), ys = polys[0].filter((_, k) => k % 2);
       p.at = [(Math.min(...xs) + Math.max(...xs)) / 2000, (Math.min(...ys) + Math.max(...ys)) / 2000];
       p.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') mark(p); });
       p.addEventListener('pointerleave', () => mark(null));
       p.addEventListener('click', () => {
         if (moved >= 6) return;
-        if (soon) { mark(p); say(F.n + ', T4', 'Os T4 ficam deste lado do edifício e vão estar disponíveis em breve. Os T3 já se podem visitar.'); } else choose(F);
+        if (soon) { mark(p); say(F.n + ', T4', 'Os T4 ficam deste lado do edifício e vão estar disponíveis em breve. Os T3 já se podem visitar.'); } else choose(F, kind);
       });
       svg.append(p);
     }
@@ -71,7 +71,7 @@ window.volta = (() => {
     FL.forEach(F => F.els[1].classList.toggle('hov', !!p && !p.soon && p.F === F));
     const t = document.getElementById('tag');
     if (!p || drag) { t.style.opacity = 0; return; }
-    t.textContent = p.F.n + ' · ' + (p.soon ? 'T4, disponível em breve' : p.F.t);
+    t.textContent = p.F.n + ' · ' + (p.soon ? 'T4, disponível em breve' : p.kind ? 'T3 ' + (p.kind === 'ponta' ? 'da ponta' : 'do meio') : p.F.t);
     t.style.left = Math.max(120, Math.min(innerWidth - 120, rest.x + p.at[0] * rest.w)) + 'px';
     t.style.top = rest.y + p.at[1] * rest.h + 'px';
     t.style.opacity = 1;
