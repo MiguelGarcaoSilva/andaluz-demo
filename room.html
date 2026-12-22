@@ -51,6 +51,8 @@ THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.re
  'iblIrradiance += getIBLIrradiance( geometryNormal );','#ifndef USE_LIGHTMAP\n\tiblIrradiance += getIBLIrradiance( geometryNormal );\n#endif');
 // lightmaps are stored as (L/S)^(1/4): decode with ^4 (lightMapIntensity = S*PI)
 THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;','vec3 lmE = lightMapTexel.rgb; lmE*=lmE; lmE*=lmE; vec3 lightMapIrradiance = lmE * lightMapIntensity;');
+// AgX "Medium High Contrast" look, as in the Cycles stills (log contrast 1.2, pivot 0.4)
+THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );','color = agxDefaultContrastApprox( clamp( ( color - 0.4 ) * 1.2 + 0.4, 0.0, 1.0 ) );');
 const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const BASE='rooms/';
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
@@ -58,16 +60,22 @@ renderer.toneMapping=THREE.AgXToneMapping;renderer.outputColorSpace=THREE.SRGBCo
 const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,3000);
 const pmrem=new THREE.PMREMGenerator(renderer);const TL=new THREE.TextureLoader();
 const extra=(o,k)=>{for(let p=o;p;p=p.parent){if(p.userData&&p.userData[k]!==undefined)return p.userData[k];}return undefined;};
-let meta,yaw=0,pitch=0,target=null,floorMeshes=[];const keys={};
+// visible sky: own shader, independent of exposure (the room's 360 is an interior view, good for reflections only)
+const sky=new THREE.Mesh(new THREE.SphereGeometry(900,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,toneMapped:false,
+ vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 d;void main(){float y=normalize(d).y;vec3 h=vec3(.91,.93,.93),z=vec3(.36,.56,.79),g=vec3(.74,.73,.70);vec3 c=y>0.?mix(h,z,pow(min(y*1.25,1.),.62)):mix(h,g,min(-y*6.,1.));gl_FragColor=vec4(c,1.);}'}));
+sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
+const lmMats=new Map();let meta,yaw=0,pitch=0,target=null,floorMeshes=[];const keys={};
 async function load(room){
  meta=await (await fetch(BASE+room+'.json')).json();
  renderer.toneMappingExposure=Math.pow(2,meta.exposure||0);
  const lms=await Promise.all((meta.lightmaps||[]).map(l=>TL.loadAsync(BASE+l.file).then(t=>{t.flipY=false;t.channel=1;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;return t;})));
- if(meta.env){const e=await TL.loadAsync(BASE+meta.env);e.mapping=THREE.EquirectangularReflectionMapping;e.colorSpace=THREE.SRGBColorSpace;scene.background=e;scene.environment=pmrem.fromEquirectangular(e).texture;}
- const g=await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(BASE+room+'.glb',e=>{const l=document.getElementById('load');if(l&&e.total)l.textContent='A carregar '+Math.round(e.loaded/e.total*100)+'%';});
+ if(meta.env){const e=await TL.loadAsync(BASE+meta.env);e.mapping=THREE.EquirectangularReflectionMapping;e.colorSpace=THREE.SRGBColorSpace;scene.environment=pmrem.fromEquirectangular(e).texture;}
+ const g=await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(BASE+room+'.glb',e=>{const l=document.getElementById('load');if(l)l.textContent='A carregar '+Math.min(99,Math.round(e.loaded/(meta.bytes||e.total||e.loaded*1.3)*100))+'%';});
  g.scene.traverse(o=>{if(!o.isMesh)return;const lmg=extra(o,'lmg'),unlit=extra(o,'unlit');
   const mats=Array.isArray(o.material)?o.material:[o.material];
   const out=mats.map(m=>{
+   if(!unlit&&lmg!==undefined){const k=m.uuid+'|'+lmg;if(!lmMats.has(k))lmMats.set(k,m.clone());m=lmMats.get(k);}
    if(unlit){return new THREE.MeshBasicMaterial({map:m.map||null,color:m.map?0xffffff:m.color,side:THREE.DoubleSide,fog:false});}
    if(m.map)m.map.anisotropy=8;
    if(lmg!==undefined&&lms[lmg]&&o.geometry.attributes.uv1){m.lightMap=lms[lmg];m.lightMapIntensity=meta.lightmaps[lmg].scale*Math.PI;m.envMapIntensity=1;}
@@ -78,10 +86,10 @@ async function load(room){
   floorMeshes.push(o);});
  scene.add(g.scene);
  const vp=Q.get('vp');go(vp!==null&&meta.viewpoints&&meta.viewpoints[+vp]?meta.viewpoints[+vp]:meta.spawn,true);if(Q.get('ui')==='0'){document.getElementById('help').remove();document.getElementById('ui').style.display='none';}
- const ui=document.getElementById('ui');{const b=document.createElement('button');b.textContent='← Andaluz';b.onclick=()=>{document.getElementById('fade').style.opacity=1;setTimeout(()=>location.href='index.html',450);};ui.appendChild(b);}
+ const ui=document.getElementById('ui');{const b=document.createElement('button');b.textContent='← Voltar';b.onclick=()=>{document.getElementById('fade').style.opacity=1;setTimeout(()=>location.href='index.html#'+(ROOM==='rooftop'?'roof':'flat'),450);};ui.appendChild(b);}
  {const b=document.createElement('button');b.textContent='Vista de cima';b.className='vp';b.onclick=()=>startTop(false);ui.appendChild(b);}
  const inR=(v,r)=>v.pos[0]>=Math.min(r.rect[0],r.rect[2])&&v.pos[0]<=Math.max(r.rect[0],r.rect[2])&&v.pos[2]>=Math.min(r.rect[1],r.rect[3])&&v.pos[2]<=Math.max(r.rect[1],r.rect[3]);
- const nav=meta.rooms&&meta.rooms.length?meta.rooms.map(r=>{const v=(meta.viewpoints||[]).find(v=>v.name===r.name)||(meta.viewpoints||[]).find(v=>inR(v,r));return v&&{...v,name:r.name};}).filter(Boolean):(meta.viewpoints||[]);
+ const ORD=['Sala','Jantar','Cozinha','Suite','Closet','WC suite','Quarto 2','Quarto 3','Casa de banho','WC serviço','Varanda','Estendal','Entrada','Distribuição'];const nav=meta.rooms&&meta.rooms.length?[...meta.rooms].sort((a,b)=>(ORD.indexOf(a.name)+99)%99-(ORD.indexOf(b.name)+99)%99).map(r=>{const v=(meta.viewpoints||[]).find(v=>v.name===r.name)||(meta.viewpoints||[]).find(v=>inR(v,r));return v&&{...v,name:r.name};}).filter(Boolean):(meta.viewpoints||[]);
  for(const v of nav){const b=document.createElement('button');b.className='vp';b.textContent=v.name;b.onclick=()=>go(v);ui.appendChild(b);}
  for(const l of meta.links||[]){const b=document.createElement('button');b.textContent='→ '+l.label;b.onclick=()=>{document.getElementById('fade').style.opacity=1;const APT=['sala','cozinha','suite','wc','quartos'].includes(l.to);setTimeout(()=>{(APT?fetch(BASE+'apt.json',{method:'HEAD'}).then(r=>r.ok?{to:'apt'}:null).catch(()=>null):Promise.resolve(null)).then(a=>{if(a){location.href='room.html?room=apt';return;}fetch(BASE+l.to+'.json',{method:'HEAD'}).then(r=>{location.href=r.ok?'room.html?room='+l.to:'visita.html?s='+l.to;}).catch(()=>location.href='visita.html?s='+l.to);});},450);};ui.appendChild(b);}
  const L=document.getElementById('load');if(Q.get('ui')==='0')L.remove();else{L.style.opacity=0;setTimeout(()=>L.remove(),900);}
@@ -89,7 +97,7 @@ async function load(room){
  if(meta.plan){const m=document.createElement('div');m.id='mini';m.innerHTML=`<img src="${BASE+meta.plan.img}" alt=""><div class="cone"></div><div class="me"></div>`;document.body.appendChild(m);
   m.onclick=e=>{const r=m.getBoundingClientRect(),P=meta.plan;const x=P.x0+(e.clientX-r.left)/r.width*(P.x1-P.x0),z=P.z0+(e.clientY-r.top)/r.height*(P.z1-P.z0);
    const p=clampWalk(new THREE.Vector3(x,0,z));target={p,t:0};};}
- if(meta.rooms)document.getElementById('help').textContent='Ande livremente pela casa · arraste para olhar · clique no chão ou WASD';
+ const hp=document.getElementById('help');if(meta.rooms&&hp)hp.textContent='Ande livremente pela casa · arraste para olhar · clique no chão ou WASD';
  buildChips();if(Q.get('top')==='1')startTop(true);
  window.__room={scene,camera,renderer,meta,go,startTop,enterAt};}
 let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
@@ -174,9 +182,9 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
   if(target){target.t=Math.min(1,target.t+dt*.7);const k=target.t*target.t*(3-2*target.t);camera.position.lerp(target.p,k*.25+.02);
    if(target.look){const d=new THREE.Vector3(...target.look).sub(camera.position);const ty=Math.atan2(-d.x,-d.z),tp=Math.atan2(d.y,Math.hypot(d.x,d.z));let dy=ty-yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));yaw+=dy*.08;pitch+=(tp-pitch)*.08;}
    if(camera.position.distanceTo(target.p)<.01&&target.t>=1)target=null;}}
- if(mode==='walk')camera.rotation.set(pitch,yaw,0,'YXZ');renderer.render(scene,camera);hud();placeChips();});
+ if(mode==='walk')camera.rotation.set(pitch,yaw,0,'YXZ');sky.visible=mode==='walk'||clipPlane.constant>=NOCUT;sky.position.copy(camera.position);renderer.render(scene,camera);hud();placeChips();});
 fetch(BASE+ROOM+'.json',{cache:'no-store'}).then(r=>{if(!r.ok||!(r.headers.get('content-type')||'').includes('json')){location.replace('visita.html?s='+ROOM);return;}
- load(ROOM).catch(e=>{document.getElementById('load').textContent='Erro: '+e.message;console.error(e);});}).catch(()=>location.replace('visita.html?s='+ROOM));
+ load(ROOM).catch(e=>{document.getElementById('load').innerHTML='<div style="text-align:center;line-height:2;letter-spacing:0;text-transform:none">Não foi possível abrir a vista 3D.<br><a style="color:#fff" href="index.html">Voltar ao edifício</a></div>';console.error(e);});}).catch(()=>location.replace('visita.html?s='+ROOM));
 </script>
 </body>
 </html>
