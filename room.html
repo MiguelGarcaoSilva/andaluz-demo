@@ -156,7 +156,7 @@ let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
   m.querySelector('.me').style.cssText=`left:${x}px;top:${y}px`;m.querySelector('.cone').style.cssText=`left:${x}px;top:${y}px;transform:rotate(${-yaw*180/Math.PI}deg)`;}}
 function lookAngles(pos,look){const d=new THREE.Vector3(...look).sub(new THREE.Vector3(...pos));yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));}
 /* where each 360 opens: horizontal position in the picture and pitch, as in the tour */
-const FACE={'Sala':[0.0,-6.0],'Jantar':[.985,-6],'Cozinha':[.065,-6],'Suite':[0.895,-6.0],'Closet':[.665,-3],'WC suite':[.935,-6],'Quarto 2':[0.47,-9.0],'Quarto 3':[.545,-6],'Casa de banho':[.7,-7],'WC serviço':[.965,-14],'Varanda':[.76,-5]};
+const FACE={'Sala':[0.0,-6.0],'Jantar':[.985,-6],'Cozinha':[.065,-6],'Suite':[0.895,-6.0],'Closet':[.665,-3],'WC suite':[.935,-6],'Quarto 2':[0.47,-9.0],'Quarto 3':[0.56,-9.0],'Casa de banho':[.7,-7],'WC serviço':[.965,-14],'Varanda':[.76,-5]};
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function cut(v){const F=document.getElementById('fade');F.style.opacity=1;path=null;setTimeout(()=>{go(v,true);setTimeout(()=>F.style.opacity=0,60);},420);}   // a second tap on the same room: straight there
 function go(v,instant){const far=Math.hypot(v.pos[0]-camera.position.x,v.pos[2]-camera.position.z)>.05;{const p=meta.panos&&meta.panos[v.name],a=FACE[v.name];if(p&&a&&Q.get('foto')!=='0'){const t=(a[0]-p.yaw)*2*Math.PI,l=a[1]*Math.PI/180,e=meta.eye||1.6;v={name:v.name,pos:[p.pos[0],e,p.pos[2]],look:[p.pos[0]+Math.cos(t)*3*Math.cos(l),e+3*Math.sin(l),p.pos[2]+Math.sin(t)*3*Math.cos(l)]};}}
@@ -251,7 +251,7 @@ const doors={L:[],p:new THREE.Vector3(),
   if(all||r<2.7)o.to=1;else if(o.to&&r>4.2){const p=this.p.set(x,1.1,z).project(camera);if(p.z>1||Math.abs(p.x)>1.5){o.to=0;o.k=0;this.put(o);}}
   if(o.k<o.to){o.k=mode!=='walk'?1:Math.min(1,o.k+dt/.95);this.put(o);}}}};
 /* 360s whose doors still differ from the walk stay out until they are rendered from this same model */
-const WAIT=['Quarto 3','Varanda'];
+const WAIT=['Varanda'];
 photo.step=(dt,moving)=>{if(meta.panos&&!photo.trim){photo.trim=1;meta.panos={...meta.panos};for(const k of WAIT)delete meta.panos[k];}const M=meta.panos;if(!M||Q.get('foto')==='0')return;const P=camera.position;photo.still=moving?0:photo.still+dt;
  if(M[lastRoom])photo.load(lastRoom);let k=null;
  if(!moving&&photo.still>.25){k=photo.cur;if(!k){let bd=.95;for(const n in M){if(n!==lastRoom&&!(n==='Jantar'&&lastRoom==='Sala')&&!(n==='Sala'&&lastRoom==='Jantar')&&!(n==='Closet'&&lastRoom==='Suite'))continue;const d=Math.hypot(M[n].pos[0]-P.x,M[n].pos[2]-P.z);if(d<bd){bd=d;k=n;}}}}
