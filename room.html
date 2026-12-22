@@ -84,7 +84,7 @@ async function load(room){
  const envs={},envTex={};await Promise.all(Object.entries(meta.envs||{}).map(([k,f])=>TL.loadAsync(BASE+f).then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;envs[k]=soft(t);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;envTex[k]=t;}).catch(()=>{})));
  const g=await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(BASE+room+'.glb',e=>{const l=document.querySelector('#load b i');if(l)l.style.transform='scaleX('+Math.min(.99,e.loaded/(meta.bytes||e.total||e.loaded*1.3))+')';});
  // phones: at most 512 px per material texture, before anything reaches the GPU
- if(matchMedia('(hover:none)').matches){const done=new Set();g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(!t||!t.isTexture||!t.image||done.has(t.source))continue;done.add(t.source);const w=t.image.width,h=t.image.height,f=512/Math.max(w,h);if(!(f<1))continue;const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*f));c.height=Math.max(1,Math.round(h*f));c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image.close&&t.image.close();t.source.data=c;t.needsUpdate=true;}});}
+ if(matchMedia('(hover:none)').matches){const done=new Set();g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(!t||!t.isTexture||!t.image||done.has(t.source))continue;done.add(t.source);const w=t.image.width,h=t.image.height,f=(w>=4000&&w===2*h?2048:512)/Math.max(w,h);if(!(f<1))continue;const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*f));c.height=Math.max(1,Math.round(h*f));c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image.close&&t.image.close();t.source.data=c;t.needsUpdate=true;}});}
  // one model, two flats: the end T3 (balcony on three sides) and the middle T3 (balcony on two)
  {const out=[];g.scene.traverse(o=>{const v=o.userData&&o.userData.variant;if(v&&v!==TIPO)out.push(o);});for(const o of out)o.removeFromParent();if(TIPO==='meio'){if(meta.walk_meio)meta.walk=meta.walk_meio;if(meta.plan&&meta.plan.img_meio)meta.plan.img=meta.plan.img_meio;}}
  const WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.needsUpdate=true;
@@ -129,7 +129,7 @@ ${p&&b?'vec3 q=clamp(vMW,mA+.001,mB-.001),iR=1./(abs(R)+1e-5)*sign(R+1e-9);vec3 
    const p=clampWalk(new THREE.Vector3(x,0,z)),rm=(meta.rooms||[]).find(r=>(r.rects||[r.rect]).some(q=>p.x>=Math.min(q[0],q[2])&&p.x<=Math.max(q[0],q[2])&&p.z>=Math.min(q[1],q[3])&&p.z<=Math.max(q[1],q[3]))),v=rm&&(meta.viewpoints||[]).find(v=>v.name===rm.name);if(v)go({...v,name:rm.name});else walkTo(p);};}
  const hp=document.getElementById('help');if(meta.rooms&&hp)hp.textContent='Ande livremente pela casa · arraste para olhar · clique no chão ou WASD';
  buildChips();if(Q.get('top')==='1')startTop(true);
- window.__room={photo,route,isWalking:()=>!!path,scene,camera,renderer,meta,go,startTop,enterAt};}
+ window.__room={photo,route,trip:()=>path,isWalking:()=>!!path,scene,camera,renderer,meta,go,startTop,enterAt};}
 let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
  if(meta.rooms){const r=meta.rooms.find(r=>(r.rects||[r.rect]).some(q=>P.x>=Math.min(q[0],q[2])&&P.x<=Math.max(q[0],q[2])&&P.z>=Math.min(q[1],q[3])&&P.z<=Math.max(q[1],q[3])));
   const n=r?r.name:lastRoom;if(n!==lastRoom){lastRoom=n;const w=document.getElementById('where');w.style.opacity=0;setTimeout(()=>{w.textContent=n;w.style.opacity=1;},250);}}
@@ -139,8 +139,10 @@ let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
 function lookAngles(pos,look){const d=new THREE.Vector3(...look).sub(new THREE.Vector3(...pos));yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));}
 /* where each 360 opens: horizontal position in the picture and pitch, as in the tour */
 const FACE={'Sala':[.47,-7],'Jantar':[.49,-5],'Cozinha':[.545,-5],'Suite':[.9,-5],'Closet':[.665,-3],'WC suite':[.935,-6],'Quarto 2':[.44,-6],'Quarto 3':[.545,-6],'Casa de banho':[.7,-7],'WC serviço':[.965,-14],'Varanda':[.76,-5]};
+const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function cut(v){const F=document.getElementById('fade');F.style.opacity=1;path=null;setTimeout(()=>{go(v,true);setTimeout(()=>F.style.opacity=0,60);},420);}   // a second tap on the same room: straight there
 function go(v,instant){const far=Math.hypot(v.pos[0]-camera.position.x,v.pos[2]-camera.position.z)>.05;{const p=meta.panos&&meta.panos[v.name],a=FACE[v.name];if(p&&a&&Q.get('foto')!=='0'){const t=(a[0]-p.yaw)*2*Math.PI,l=a[1]*Math.PI/180,e=meta.eye||1.6;v={name:v.name,pos:[p.pos[0],e,p.pos[2]],look:[p.pos[0]+Math.cos(t)*3*Math.cos(l),e+3*Math.sin(l),p.pos[2]+Math.sin(t)*3*Math.cos(l)]};}}
- path=null;if(far)vel.set(0,0,0);if(!instant&&mode==='walk'&&!photo.cur){const q=route(v.pos);if(q){path=q;path.look=v.look;target=null;return;}}else if(!instant&&photo.cur&&mode==='walk'){const q=route(v.pos);if(q){path=q;path.look=v.look;target=null;return;}}
+ if(far)vel.set(0,0,0);if(!instant&&mode==='walk'){if(path&&v.name&&path.name===v.name){cut(v);return;}const q=route(v.pos);if(q){q.name=v.name;if(CALM){cut(v);return;}depart(q,v.look);return;}}path=null;
  if(instant){if(far){photo.cur=null;photo.o=0;photo.still=0;}camera.position.set(...v.pos);lookAngles(v.pos,v.look);target=null;return;}
  target={p:new THREE.Vector3(...v.pos),look:v.look,t:0};}
 /* ── walking to a room: through the doors, never through a wall ── */
@@ -151,15 +153,48 @@ function mkGrid(){const W=meta.walk||[],c=.16;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
  // cells close to an edge cost more, so the walk keeps to the middle of rooms and doorways
  for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(ok[j*w+i]){let m=0;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const x=i+a,y=j+b;if(x<0||y<0||x>=w||y>=h||!ok[y*w+x])m++;}near[j*w+i]=m*.10;}
  return {c,x0,z0,w,h,ok,near};}
-function route(pos){if(!meta||!(meta.walk||[]).length)return null;const g=grid||(grid=mkGrid()),cell=(x,z)=>{let bi=-1,bd=1e9;const i=(x-g.x0)/g.c,j=(z-g.z0)/g.c;for(let q=0;q<g.ok.length;q++)if(g.ok[q]){const d=(q%g.w-i)**2+((q/g.w|0)-j)**2;if(d<bd){bd=d;bi=q;}}return bi;};
- const A=cell(camera.position.x,camera.position.z),B=cell(pos[0],pos[2]);if(A<0||B<0)return null;const D=new Float64Array(g.ok.length).fill(1e9),F=new Int32Array(g.ok.length).fill(-1),H=[[0,A]];D[A]=0;
+function route(pos,name){if(!meta||!(meta.walk||[]).length)return null;const g=grid||(grid=mkGrid()),cell=(x,z,rm)=>{let bi=-1,bd=1e9;const i=(x-g.x0)/g.c,j=(z-g.z0)/g.c,R=rm&&(rm.rects||[rm.rect]);for(let q=0;q<g.ok.length;q++)if(g.ok[q]){if(R){const a=g.x0+(q%g.w)*g.c,b=g.z0+(q/g.w|0)*g.c;if(!R.some(r=>a>=Math.min(r[0],r[2])&&a<=Math.max(r[0],r[2])&&b>=Math.min(r[1],r[3])&&b<=Math.max(r[1],r[3])))continue;}const d=(q%g.w-i)**2+((q/g.w|0)-j)**2;if(d<bd){bd=d;bi=q;}}return bi<0&&rm?cell(x,z):bi;},
+  // a small room is entered by its own door, not from the nearest spot behind its wall
+  room=(x,z)=>(meta.rooms||[]).find(r=>(r.rects||[r.rect]).some(q=>x>=Math.min(q[0],q[2])&&x<=Math.max(q[0],q[2])&&z>=Math.min(q[1],q[3])&&z<=Math.max(q[1],q[3])));
+ const A=cell(camera.position.x,camera.position.z,room(camera.position.x,camera.position.z)),B=cell(pos[0],pos[2],room(pos[0],pos[2]));if(A<0||B<0)return null;const D=new Float64Array(g.ok.length).fill(1e9),F=new Int32Array(g.ok.length).fill(-1),H=[[0,A]];D[A]=0;
  const push=(d,q)=>{let i=H.push([d,q])-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p;}},pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let k=2*i+1;if(k>=H.length)break;if(k+1<H.length&&H[k+1][0]<H[k][0])k++;if(H[i][0]<=H[k][0])break;[H[i],H[k]]=[H[k],H[i]];i=k;}}return t;};
  while(H.length){const [d,q]=pop();if(q===B)break;if(d>D[q])continue;const x=q%g.w,y=q/g.w|0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const i=x+a,j=y+b;if(i<0||j<0||i>=g.w||j>=g.h)continue;const n=j*g.w+i;if(!g.ok[n]||a&&b&&(!g.ok[y*g.w+i]||!g.ok[j*g.w+x]))continue;const e=d+Math.hypot(a,b)*(1+g.near[n]);if(e<D[n]){D[n]=e;F[n]=q;push(e,n);}}}
  if(F[B]<0&&A!==B)return null;const pts=[];for(let q=B;q>=0;q=F[q])pts.push([g.x0+(q%g.w)*g.c,g.z0+(q/g.w|0)*g.c]);pts.reverse();pts[0]=[camera.position.x,camera.position.z];pts[pts.length-1]=[pos[0],pos[2]];
- let P=pts;for(let k=0;k<14;k++)P=P.map((p,i)=>i&&i<P.length-1?[(P[i-1][0]+2*p[0]+P[i+1][0])/4,(P[i-1][1]+2*p[1]+P[i+1][1])/4]:p);
+ const at=(x,z)=>{const i=Math.round((x-g.x0)/g.c),j=Math.round((z-g.z0)/g.c);return i<0||j<0||i>=g.w||j>=g.h||!g.ok[j*g.w+i]?9:g.near[j*g.w+i];};
+ // pull the path tight and round: a point only moves where there is as much room as before, or enough
+ let P=pts;for(let k=0;k<160;k++)for(let i=1;i<P.length-1;i++){const x=(P[i-1][0]+P[i+1][0])/2*.6+P[i][0]*.4,z=(P[i-1][1]+P[i+1][1])/2*.6+P[i][1]*.4;if(at(x,z)<=Math.max(at(P[i][0],P[i][1]),.55))P[i]=[x,z];}
+ for(let k=0;k<6;k++)P=P.map((p,i)=>i&&i<P.length-1?[(P[i-1][0]+2*p[0]+P[i+1][0])/4,(P[i-1][1]+2*p[1]+P[i+1][1])/4]:p);
  const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return {P,L,len:L[L.length-1],s:0,v:0};}
-function walkTo(p){vel.set(0,0,0);target=null;const q=route([p.x,0,p.z]);if(q){q.free=1;path=q;}else target={p,keepLook:true,t:0};}
+function walkTo(p){vel.set(0,0,0);target=null;const q=route([p.x,0,p.z]);if(q){q.free=1;depart(q,null);}else target={p,keepLook:true,t:0};}
 const along=(q,s)=>{s=Math.max(0,Math.min(q.len,s));let i=1;while(i<q.L.length-1&&q.L[i]<s)i++;const a=q.L[i-1],b=q.L[i],t=b>a?(s-a)/(b-a):0;return [q.P[i-1][0]+(q.P[i][0]-q.P[i-1][0])*t,q.P[i-1][1]+(q.P[i][1]-q.P[i-1][1])*t];};
+/* The whole trip in advance, 60 samples a second: speed from length and curvature, gaze from the way ahead, both smoothed in time.
+   Wherever the head would have to turn faster than WMAX, time is stretched, so walking slows down in a turn as a person does. */
+const WMAX=98*Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function plan(q,look,v0=0,w0=0){
+ const L=q.len,n=Math.max(2,Math.ceil(L/.04)),ds=L/n,X=[];for(let i=0;i<=n;i++)X.push(along(q,i*ds));
+ const top=Math.min(2.5,1.35+L*.095),V=new Float64Array(n+1),dir=(a,b)=>Math.atan2(X[b][0]-X[a][0],X[b][1]-X[a][1]);
+ for(let i=0;i<=n;i++){const a=Math.max(0,i-9),b=Math.min(n,i+9),k=b-a>3?Math.abs(wrap(dir(Math.floor((a+b)/2),b)-dir(a,Math.floor((a+b)/2))))/((b-a)/2*ds):0;V[i]=Math.min(top,k>.01?1.45/k:9);}
+ V[0]=Math.min(top,Math.max(.12,v0));V[n]=.05;for(let i=1;i<=n;i++)V[i]=Math.min(V[i],Math.sqrt(V[i-1]**2+2*1.15*ds));for(let i=n-1;i>=0;i--)V[i]=Math.min(V[i],Math.sqrt(V[i+1]**2+2*.95*ds));
+ const H=1/60;let S=[],a=0,vv=V[0];while(a<L-1e-3&&S.length<3600){S.push(a);const i=Math.min(n,a/ds|0);vv+=(V[Math.min(n,i+4)]-vv)*.12;a+=Math.max(.05,Math.min(vv,Math.sqrt(2*1.0*(L-a))+.03))*H;}S.push(L);
+ for(let k=0;k<12;k++)S.push(L);                                                 // the gaze settles just after the feet
+ const N=S.length,G=new Float64Array(N),T=new Float64Array(N);let last=yaw;
+ const end=look?S.findIndex(x=>x>=L-Math.min(1.5,L*.42)):N;
+ for(let i=0;i<N;i++){const p=along(q,S[i]);let g=last,t=-.035;
+  if(look&&i>=end){g=Math.atan2(p[0]-look[0],p[1]-look[2]);t=Math.atan2(look[1]-(meta.eye||1.6),Math.hypot(look[0]-p[0],look[2]-p[1]));}
+  else if(L>1.1||!q.free){const b=along(q,S[i]+1.15),c=along(q,S[i]+2.1),dx=(b[0]*.6+c[0]*.4)-p[0],dz=(b[1]*.6+c[1]*.4)-p[1];if(Math.hypot(dx,dz)>.35)g=Math.atan2(-dx,-dz);}
+  else t=pitch;
+  last+=wrap(g-last);G[i]=last;T[i]=t;}
+ // where the end point is reached the exact view counts, not a point beside it
+ if(look){const e=L?along(q,L):q.P[0],g=Math.atan2(e[0]-look[0],e[1]-look[2]);for(let i=0;i<N;i++)if(S[i]>L-.35)G[i]=G[N-1]+wrap(g-G[N-1]);}
+ const blur=(A,b0,rate,sg)=>{const R=Math.ceil(sg*2.6),W=[];let sum=0;for(let k=-R;k<=R;k++){W.push(Math.exp(-k*k/2/sg/sg));sum+=W[k+R];}const O=new Float64Array(N);for(let i=0;i<N;i++){let v=0;for(let k=-R;k<=R;k++){const j=i+k;v+=W[k+R]*(j<0?b0+rate*j*H:j>=N?A[N-1]:A[j]);}O[i]=v/sum;}
+  const off=b0-O[0];for(let i=0;i<N;i++)O[i]+=off*Math.exp(-i*H/.45);const e=A[N-1]-O[N-1];for(let i=0;i<N;i++)O[i]+=e*Math.exp(-(N-1-i)*H/.3);return O;};
+ const Y=blur(G,yaw,w0,27),I=blur(T,pitch,0,30);
+ // stretch time where the turn is too fast, softly at both sides
+ const Z=new Float64Array(N).fill(1);for(let i=1;i<N;i++)Z[i]=Math.max(1,Math.abs(Y[i]-Y[i-1])/H/WMAX);const Zs=new Float64Array(N);for(let i=0;i<N;i++){let m=0,c=0;for(let k=-16;k<=16;k++){const j=Math.max(0,Math.min(N-1,i+k)),w=17-Math.abs(k);m+=Z[j]*w;c+=w;}Zs[i]=Math.max(m/c,Z[i]*.92);}
+ const C=new Float64Array(N);for(let i=1;i<N;i++)C[i]=C[i-1]+H*Zs[i];return {S,Y,I,C,T:C[N-1],t:0,i:0};}
+function stride(dt){const k=path.plan,b=path;k.t=Math.min(k.T,k.t+dt);while(k.i<k.C.length-2&&k.C[k.i+1]<k.t)k.i++;const i=k.i,u=Math.max(0,Math.min(1,(k.t-k.C[i])/Math.max(1e-6,k.C[i+1]-k.C[i]))),s0=b.s,y0=yaw;b.s=k.S[i]+(k.S[i+1]-k.S[i])*u;const p=along(b,b.s);
+ if(!b.hand){yaw=k.Y[i]+(k.Y[i+1]-k.Y[i])*u;pitch=k.I[i]+(k.I[i+1]-k.I[i])*u;}if(dt>0){b.v=(b.s-s0)/dt;b.w=b.hand?0:(yaw-y0)/dt;}return p;}
+const depart=(q,look)=>{const v=path&&path.plan?path.v||0:0,w=path&&path.plan?path.w||0:0;q.look=look||null;q.plan=plan(q,look,v,w);path=q;target=null;};
 const turn=(ty,tp,a)=>{let d=ty-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw+=d*a;pitch+=(tp-pitch)*a;};
 /* ── standing still: the live model dissolves into the path-traced 360 taken from the very same spot ── */
 const PHONE=matchMedia('(hover:none)').matches,photo={cur:null,want:null,o:0,still:0,tex:{},busy:{}};
@@ -230,7 +265,7 @@ function placeChips(){const show=mode==='top'&&!lift;chipBox.style.display=show?
 let drag=null,moved=0;const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;el.setPointerCapture(e.pointerId);});
 el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
- if(mode!=='walk'){if(mode==='top'){orb.auto=false;orb.az-=dx*.005;orb.el=Math.max(.38,Math.min(1.45,orb.el+dy*.004));}drag={x:e.clientX,y:e.clientY};return;}yaw+=dx*.0042;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*.0042));drag={x:e.clientX,y:e.clientY};if(target)target.look=null;if(path)path.look=null;});
+ if(mode!=='walk'){if(mode==='top'){orb.auto=false;orb.az-=dx*.005;orb.el=Math.max(.38,Math.min(1.45,orb.el+dy*.004));}drag={x:e.clientX,y:e.clientY};return;}yaw+=dx*.0042;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*.0042));drag={x:e.clientX,y:e.clientY};if(target)target.look=null;if(path&&moved>6)path.hand=1;});
 el.addEventListener('pointerup',e=>{const was=drag;drag=null;if(!was||moved>6)return;
  const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1),camera);
  const hs=rc.intersectObjects(floorMeshes,false).filter(h=>mode!=='top'||h.point.y<clipPlane.constant-.05);const h=hs.find(h=>h.face&&h.face.normal&&Math.abs(h.object.localToWorld(h.face.normal.clone()).sub(h.object.localToWorld(new THREE.Vector3())).normalize().y)>.8);
@@ -258,10 +293,8 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
  else if(meta){let f=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0),s=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);if(jv){f=jv.f;s=jv.s*.7;}
   const y0=camera.position.y,sp=keys['shift']?2.6:1.5,ac=1-Math.exp(-dt*(f||s?6:9));if(f||s){target=null;path=null;}
   vel.x+=((-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp-vel.x)*ac;vel.z+=((-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp-vel.z)*ac;const mv=Math.hypot(vel.x,vel.z)>.03;
-  if(mv){camera.position.x+=vel.x*dt;clampWalk(camera.position);camera.position.z+=vel.z*dt;clampWalk(camera.position);}
-  if(path){const left=path.len-path.s;path.v+=(Math.min(2.1,.25+left*1.5)-path.v)*(1-Math.exp(-dt*2.6));path.s=Math.min(path.len,path.s+path.v*dt);const p=along(path,path.s);camera.position.set(p[0],y0,p[1]);clampWalk(camera.position);
-   const q=along(path,path.s+.9),n=Math.min(1,left/1.5),dx=q[0]-p[0],dz=q[1]-p[1];if(path.free&&path.len<2.5){}else if(left>(path.free?.7:1.5)&&Math.hypot(dx,dz)>.05)turn(Math.atan2(-dx,-dz),-.03,1-Math.exp(-dt*2.4));else if(path.look){const l=path.look;turn(Math.atan2(p[0]-l[0],p[1]-l[2]),Math.atan2(l[1]-camera.position.y,Math.hypot(l[0]-p[0],l[2]-p[1])),1-Math.exp(-dt*2.2));}
-   if(left<.004){path.done=(path.done||0)+dt;if(path.done>1.1)path=null;}}
+  if(mv){const C=camera.position,k=clampWalk(C.clone()),off=Math.hypot(k.x-C.x,k.z-C.z);if(off>.05){C.x+=(k.x-C.x)*Math.min(1,dt*5);C.z+=(k.z-C.z)*Math.min(1,dt*5);}else{C.x+=vel.x*dt;clampWalk(C);C.z+=vel.z*dt;clampWalk(C);}}
+  if(path){const p=stride(dt);camera.position.set(p[0],y0,p[1]);if(path.free)clampWalk(camera.position);if(path.plan.t>=path.plan.T)path=null;}
   if(target){target.t=Math.min(1,target.t+dt*.7);const k=target.t*target.t*(3-2*target.t);camera.position.lerp(target.p,k*.25+.02);
    if(target.look){const d=new THREE.Vector3(...target.look).sub(camera.position);const ty=Math.atan2(-d.x,-d.z),tp=Math.atan2(d.y,Math.hypot(d.x,d.z));let dy=ty-yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));yaw+=dy*.08;pitch+=(tp-pitch)*.08;}
    if(camera.position.distanceTo(target.p)<.01&&target.t>=1)target=null;}
