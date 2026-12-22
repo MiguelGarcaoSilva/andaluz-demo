@@ -55,7 +55,7 @@ THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.re
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );','color = agxDefaultContrastApprox( clamp( ( color - 0.4 ) * 1.2 + 0.4, 0.0, 1.0 ) );');
 const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const BASE='rooms/';
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(hover:none)').matches?1.6:2));renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.AgXToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,3000);
 const pmrem=new THREE.PMREMGenerator(renderer);const TL=new THREE.TextureLoader();
@@ -74,6 +74,8 @@ async function load(room){
  // reflections per room: closed rooms must not mirror the living room or the sky
  const envs={};await Promise.all(Object.entries(meta.envs||{}).map(([k,f])=>TL.loadAsync(BASE+f).then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;envs[k]=pmrem.fromEquirectangular(t).texture;t.dispose();}).catch(()=>{})));
  const g=await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(BASE+room+'.glb',e=>{const l=document.getElementById('load');if(l)l.textContent='A carregar '+Math.min(99,Math.round(e.loaded/(meta.bytes||e.total||e.loaded*1.3)*100))+'%';});
+ // phones: at most 512 px per material texture, before anything reaches the GPU
+ if(matchMedia('(hover:none)').matches){const done=new Set();g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(!t||!t.isTexture||!t.image||done.has(t.source))continue;done.add(t.source);const w=t.image.width,h=t.image.height,f=512/Math.max(w,h);if(!(f<1))continue;const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*f));c.height=Math.max(1,Math.round(h*f));c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image.close&&t.image.close();t.source.data=c;t.needsUpdate=true;}});}
  g.scene.traverse(o=>{if(!o.isMesh)return;const lmg=extra(o,'lmg'),unlit=extra(o,'unlit'),env=envs[extra(o,'env')];
   const mats=Array.isArray(o.material)?o.material:[o.material];
   const out=mats.map(m=>{

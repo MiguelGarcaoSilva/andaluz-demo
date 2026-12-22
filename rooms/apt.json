@@ -1,40 +1,36 @@
 {
  "room": "apt",
+ "bytes": 9285588,
  "lightmaps": [
   {
    "file": "apt_lm0.jpg",
-   "scale": 2.981046736240387,
+   "scale": 0.4675017297267914,
    "zone": 0
   },
   {
    "file": "apt_lm1.jpg",
-   "scale": 3.120891749858856,
+   "scale": 0.46706706285476685,
    "zone": 1
   },
   {
    "file": "apt_lm2.jpg",
-   "scale": 5.247549414634705,
+   "scale": 0.5536908656358719,
    "zone": 2
   },
   {
    "file": "apt_lm3.jpg",
-   "scale": 5.586261749267578,
+   "scale": 0.4515935853123665,
    "zone": 3
   },
   {
    "file": "apt_lm4.jpg",
-   "scale": 3.4255874156951904,
+   "scale": 0.6296657659113407,
    "zone": 4
   },
   {
    "file": "apt_lm5.jpg",
-   "scale": 2.705531418323517,
+   "scale": 0.3280226424336434,
    "zone": 5
-  },
-  {
-   "file": "apt_lm6.jpg",
-   "scale": 2.8837457299232483,
-   "zone": 6
   }
  ],
  "spawn": {
@@ -106,14 +102,14 @@
   {
    "name": "Estendal",
    "pos": [
-    15.8,
+    16.1,
     1.6,
-    4.12
+    3.0
    ],
    "look": [
-    15.85,
-    1.25,
-    1.0
+    15.35,
+    1.05,
+    1.1
    ]
   },
   {
@@ -184,27 +180,27 @@
   {
    "name": "Suite",
    "pos": [
-    8.4,
+    7.4,
     1.6,
-    8.32
+    8.02
    ],
    "look": [
-    1.5,
-    1.35,
-    9.0
+    2.2,
+    1.15,
+    9.2
    ]
   },
   {
    "name": "Suite · entrada",
    "pos": [
-    8.4,
+    7.9,
     1.6,
-    8.32
+    8.1
    ],
    "look": [
-    1.5,
-    1.35,
-    9.0
+    2.2,
+    1.2,
+    9.1
    ]
   },
   {
@@ -236,26 +232,26 @@
   {
    "name": "WC suite",
    "pos": [
-    8.2,
+    8.95,
     1.6,
-    9.2
+    9.42
    ],
    "look": [
-    9.55,
-    1.25,
-    10.45
+    7.7,
+    1.2,
+    9.88
    ]
   },
   {
    "name": "Varanda",
    "pos": [
-    -1.3,
+    -1.0,
     1.6,
-    0.6
+    0.55
    ],
    "look": [
-    -1.3,
-    1.3,
+    -1.75,
+    1.2,
     9.0
    ]
   }
@@ -2747,17 +2743,80 @@
    0.0
   ],
   [
-   -2.15,
-   -0.2,
+   -2.55,
+   0.05,
    -0.45,
-   11.0,
+   5.5,
    0.0
   ],
   [
-   15.3,
+   -1.4,
+   5.2,
+   -0.45,
+   11.85,
+   0.0
+  ],
+  [
+   -1.3,
+   11.35,
+   16.9,
+   11.8,
+   0.0
+  ],
+  [
+   15.35,
+   2.95,
+   16.95,
+   11.8,
+   0.0
+  ],
+  [
+   15.9,
+   0.5,
+   16.85,
+   3.1,
+   0.0
+  ],
+  [
+   15.35,
+   1.55,
+   16.0,
+   2.45,
+   0.0
+  ],
+  [
+   -0.6,
+   2.7,
+   0.4,
+   3.5,
+   0.0
+  ],
+  [
+   -0.6,
+   8.55,
+   0.45,
+   9.5,
+   0.0
+  ],
+  [
+   14.5,
+   5.6,
+   15.5,
+   6.1,
+   0.0
+  ],
+  [
+   14.5,
+   9.5,
+   15.5,
+   10.1,
+   0.0
+  ],
+  [
+   14.5,
    3.0,
-   16.4,
-   4.2,
+   15.5,
+   3.45,
    0.0
   ]
  ],
@@ -2837,10 +2896,10 @@
   {
    "name": "Estendal",
    "rect": [
-    15.1,
-    1.9,
-    16.5,
-    4.3
+    15.06,
+    0.2,
+    17.3,
+    2.7
    ]
   },
   {
@@ -2882,24 +2941,55 @@
   {
    "name": "Varanda",
    "rect": [
-    -2.4,
+    -3.05,
     -0.3,
     -0.19,
-    11.0
+    12.6
+   ],
+   "rects": [
+    [
+     -3.05,
+     -0.3,
+     -0.19,
+     12.6
+    ],
+    [
+     -0.19,
+     11.0,
+     15.0,
+     12.8
+    ],
+    [
+     15.06,
+     2.7,
+     17.5,
+     12.6
+    ]
    ]
   }
  ],
  "plan": {
   "img": "apt_plan.png",
-  "x0": -0.6,
-  "z0": -0.5,
-  "x1": 15.6,
-  "z1": 11.3
+  "x0": -3.3,
+  "z0": -0.6,
+  "x1": 17.8,
+  "z1": 12.9
  },
  "links": [],
  "env": "apt_360.jpg",
+ "envs": {
+  "sala": "apt_env_sala.jpg",
+  "cozinha": "apt_env_cozinha.jpg",
+  "suite": "apt_env_suite.jpg",
+  "closet": "apt_env_closet.jpg",
+  "wc-suite": "apt_env_wc-suite.jpg",
+  "casa-de-banho": "apt_env_casa-de-banho.jpg",
+  "wc-servico": "apt_env_wc-servico.jpg",
+  "quarto-2": "apt_env_quarto-2.jpg",
+  "quarto-3": "apt_env_quarto-3.jpg",
+  "varanda": "apt_env_varanda.jpg"
+ },
  "eye": 1.6,
- "exposure": 3.4,
- "note": "Whole T3 as one scene (apt frame = plan p11 at 92 px/m). Assembled by render/apt/build_apt.py from sala (incl. cozinha), wc (bathrooms only), suite and quartos; one sun + HDRI sky; lightmaps baked together so light flows between rooms.",
- "bytes": 26898544
+ "exposure": 3.6,
+ "note": "Whole T3 as one scene (apt frame = plan p11 at 92 px/m). Assembled by render/apt/build_apt.py from sala (incl. cozinha), wc (bathrooms only), suite and quartos; one sun + HDRI sky; lightmaps baked together. apt_360.jpg holds scene-linear radiance (not tone-mapped)."
 }
