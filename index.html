@@ -96,6 +96,7 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
 #tools select{font:700 14px Lato,system-ui;color:var(--ink);background:transparent;border:0;min-height:36px}
 #tools select option{color:#222}
 #tools input{width:130px;accent-color:#e9b98f}
+@media(max-width:759px){body[data-s=roof] #say p{display:none}}
 #floors{position:fixed;z-index:5;right:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;border-radius:22px;padding:6px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #floors button{min-height:38px;min-width:104px;padding:0 16px;border-radius:16px;text-align:left;font-size:14px;transition:background .2s}
 #floors button.hov{background:var(--cu)}
@@ -174,7 +175,7 @@ html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .sh
 <section class="scene" id="volta" aria-label="Edifício a rodar"><div class="layer"><canvas></canvas><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div></section>
 <section class="scene on" id="building" aria-label="Edifício"><div class="layer"><picture><source media="(max-width:759px)" srcset="renders/ext_aerea_dia_m.jpg"><img src="renders/ext_aerea_dia.jpg" alt="Andaluz Residence, vista da avenida"></picture><canvas id="deep" aria-hidden="true" style="visibility:hidden;pointer-events:none"></canvas><img id="perto" alt="" aria-hidden="true"><svg viewBox="0 0 2560 1821" preserveAspectRatio="none" aria-hidden="true"></svg></div></section>
 <section class="scene" id="flat" aria-label="Apartamento T3 visto de cima"><div class="layer"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Apartamento T3 visto de cima, sem teto"><img class="night" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="flatlive" aria-hidden="true" style="visibility:hidden;pointer-events:none"></canvas></div></section>
-<section class="scene" id="roof" aria-label="Rooftop"><div class="layer"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="renders/rooftop_deck_k.jpg" alt="Deck, piscina e pavilhão do rooftop"><canvas data-deep="renders/rooftop_deck_k_prof.png" data-water="0.51,0.77,0.507,0.560" aria-hidden="true"></canvas></div></section>
+<section class="scene" id="roof" aria-label="Rooftop"><div class="layer"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="renders/rooftop_deck_k.jpg" alt="Deck, piscina e pavilhão do rooftop"><img class="night" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="renders/rooftop_deck_k_noite.jpg" alt=""><canvas data-deep="renders/rooftop_deck_k_prof.png" data-water="0.51,0.77,0.507,0.560" aria-hidden="true"></canvas></div></section>
 <section class="scene" id="topo" aria-label="Rooftop visto de cima"><div class="layer"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Rooftop visto de cima, sem cobertura"><img class="night" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas aria-hidden="true" style="visibility:hidden;pointer-events:none"></canvas><div class="com" aria-hidden="true"><img alt=""><img class="n" alt=""></div><div class="capa" aria-hidden="true"><img alt=""><img class="n" alt=""></div></div></section>
 <div class="shade"></div>
 <header>
@@ -322,12 +323,12 @@ async function go(k,F,push=true){if(busy){queued=[k,F,push];return;}if(k===cur)r
  await wait(1100);if(k!=='building')perto(F,0);$('#'+k).classList.add('ready');tools();busy=false;flush();if(k==='topo'&&hasCapa&&!capaAuto)setTimeout(()=>{if(cur==='topo'&&!capaAuto){capaAuto=true;capa(true);}},700);}
 /* free walk on the roof: on when rooms/rooftop.json is the new model */
 const ROOF_WALK=true;
-function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=$('#mapaB').hidden=!f;if(!f)mapa.classList.remove('on');$('#lt').hidden=!f||!hasMeio;$('#sun').hidden=!(t||f&&hasNight);if(r)poolLoad();$('#capaB').hidden=!(t&&hasCapa);$('#walkR').hidden=!(ROOF_WALK&&(r||t));$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
+function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=$('#mapaB').hidden=!f;if(!f)mapa.classList.remove('on');$('#lt').hidden=!f||!hasMeio;$('#sun').hidden=!(t||r||f&&hasNight);if(r)poolLoad();$('#capaB').hidden=!(t&&hasCapa);$('#walkR').hidden=!(ROOF_WALK&&(r||t));$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
 let hasNight=false;
 let hasCapa=false,capaAuto=false;
 function capa(open){$('#topo').classList.toggle('aberto',open);$('#capaB').textContent=open?'Pôr a cobertura':'Tirar a cobertura';}
 $('#capaB').onclick=()=>{capaAuto=true;capa(!$('#topo').classList.contains('aberto'));};
-function sunTo(v){document.body.style.setProperty('--n',v);for(const id of ['#flat','#topo']){$(id+' .night').style.opacity=v;$(id+' canvas').dataset.night=v;}}
+function sunTo(v){document.body.style.setProperty('--n',v);for(const id of ['#flat','#topo','#roof']){$(id+' .night').style.opacity=v;$(id+' canvas').dataset.night=v;}}
 $('#above').onclick=()=>go({roof:'topo',topo:'roof',building:'volta',volta:'building'}[cur]);
 function marks(){$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===({topo:'roof',volta:'building'}[cur]||cur)));}
 $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));$('#home').onclick=()=>go('building');
@@ -365,8 +366,10 @@ const thumb=u=>u.includes('/pano/')?u.replace('/pano/','/mini/pano-').replace('_
 const card=$('#card'),fig=$('#card figure'),im=$('#card .im img');let list=[],at=0,lastDot=null;
 /* The way to the pool: a rendered walk that starts on this very picture (its centred 16:9 part) and ends at the water, where the 360 opens. A tap skips it. */
 let pool=null;const PV_=innerWidth/innerHeight<.8,POOL_FILM=true;
+/* the film and the 360s are daylight: after dark the day comes back first */
+function toDay(){const s=$('#sun input'),v=+s.value;return v<2?0:new Promise(r=>{const t0=performance.now();(function f(){const k=Math.min(1,(performance.now()-t0)/700);s.value=v*(1-k*k*(3-2*k));sunTo(s.value/100);k<1?requestAnimationFrame(f):r();})();});}
 function poolLoad(){if(!POOL_FILM||pool||matchMedia('(prefers-reduced-motion:reduce)').matches||navigator.connection&&navigator.connection.saveData)return;pool=document.createElement('video');Object.assign(pool,{muted:true,playsInline:true,preload:'auto',src:'renders/tour/piscina'+(PV_?'_v':'')+'.mp4'});pool.setAttribute('playsinline','');pool.id='pool';document.body.append(pool);}
-async function toPool(){if(!pool||pool.readyState<3||busy)return;busy=true;const b=box('roof'),h=b.W*9/16,x=st.roof.ox,y=st.roof.oy+(b.H-h)/2,w=PV_?h*.8:b.W,l=PV_?x+(b.W-w)/2:x;
+async function toPool(){if(!pool||pool.readyState<3||busy)return;busy=true;await toDay();const b=box('roof'),h=b.W*9/16,x=st.roof.ox,y=st.roof.oy+(b.H-h)/2,w=PV_?h*.8:b.W,l=PV_?x+(b.W-w)/2:x;
  // from its place on the picture to filling the screen
  const s=Math.max(innerWidth/w,innerHeight/h)*1.001,fx=(innerWidth-w*s)/2-l,fy=(innerHeight-h*s)/2-y;pool.style.cssText=`left:${l}px;top:${y}px;width:${w}px;height:${h}px;transition:none;transform:${PV_?`translate(${fx}px,${fy}px) scale(${s})`:'none'};opacity:0`;pool.currentTime=0;pool.offsetWidth;document.body.classList.add('pool');
  try{await pool.play();}catch(e){busy=false;document.body.classList.remove('pool');return;}
