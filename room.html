@@ -180,8 +180,8 @@ let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
   m.querySelector('.me').style.cssText=`left:${x}px;top:${y}px`;m.querySelector('.cone').style.cssText=`left:${x}px;top:${y}px;transform:rotate(${-yaw*180/Math.PI}deg)`;}}
 function lookAngles(pos,look){const d=new THREE.Vector3(...look).sub(new THREE.Vector3(...pos));yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));}
 /* where each 360 opens: horizontal position in the picture and pitch, as in the tour */
-const FACE={'Sala':[0.0,-6.0],'Jantar':[.985,-6],'Cozinha':[0.065,-6.0],'Suite':[0.895,-6.0],'Closet':[0.655,-4.0],'WC suite':[0.955,-9.0],'Quarto 2':[0.47,-9.0],'Quarto 3':[0.56,-9.0],'Casa de banho':[.7,-7],'WC serviço':[.965,-14],'Varanda':[0.8,-5.0]};
-const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const FACE={'Sala':[0.0,-6.0],'Jantar':[0.985,-6.0],'Cozinha':[0.065,-6.0],'Suite':[0.895,-6.0],'Closet':[0.655,-4.0],'WC suite':[0.955,-9.0],'Quarto 2':[0.47,-9.0],'Quarto 3':[0.56,-9.0],'Casa de banho':[.7,-7],'WC serviço':[.965,-14],'Varanda':[0.8,-5.0]};
+const CALM=false;   // the walk and the opening are the piece itself: they also run where the device asks for less motion; a second tap on a room cuts straight there
 function cut(v){const F=document.getElementById('fade');F.style.opacity=1;path=null;setTimeout(()=>{go(v,true);setTimeout(()=>F.style.opacity=0,60);},420);}   // a second tap on the same room: straight there
 function go(v,instant){const far=Math.hypot(v.pos[0]-camera.position.x,v.pos[2]-camera.position.z)>.05;{const p=meta.panos&&meta.panos[v.name],a=FACE[v.name];if(p&&a&&Q.get('foto')!=='0'){const t=(a[0]-p.yaw)*2*Math.PI,l=a[1]*Math.PI/180,e=meta.eye||1.6;v={name:v.name,pos:[p.pos[0],e,p.pos[2]],look:[p.pos[0]+Math.cos(t)*3*Math.cos(l),e+3*Math.sin(l),p.pos[2]+Math.sin(t)*3*Math.cos(l)]};}}
  if(far)vel.set(0,0,0);if(!instant&&mode==='walk'){if(path&&v.name&&path.name===v.name){cut(v);return;}const q=route(v.pos);if(q){q.name=v.name;if(CALM){cut(v);return;}depart(q,v.look);return;}}path=null;

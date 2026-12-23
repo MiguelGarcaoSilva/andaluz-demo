@@ -147,7 +147,7 @@ window.playIntro=function(opt){
  const none=()=>{reveal();done();return null;};
  /* whoever opens or reloads the address sees the opening, also with a copied link to a section; coming back from the walk does not. ?intro=0 leaves it out */
  const nav=(performance.getEntriesByType('navigation')[0]||{}).type;let home=false;try{home=!!document.referrer&&new URL(document.referrer).origin===location.origin;}catch(e){}
- if(/[?&]intro=0/.test(location.search)||!force&&(nav==='back_forward'||home&&nav!=='reload')||matchMedia('(prefers-reduced-motion:reduce)').matches)return none();
+ if(/[?&]intro=0/.test(location.search)||!force&&(nav==='back_forward'||home&&nav!=='reload'))return none();
  if(location.hash.length>1)history.replaceState(null,'',location.pathname+location.search);
  const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');cv.id=opt.id||'sky'; // the page's own depth loop waits while #sky exists, so it is at rest when the film lets go
  cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:1;background:#050607;touch-action:none;cursor:pointer';
