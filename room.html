@@ -12,6 +12,8 @@
  *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
  body{position:fixed;inset:0;touch-action:none}
  canvas{display:block;touch-action:none}
+ body.esp canvas{position:relative;z-index:-1}   /* turned over, a picture would cover the buttons */
+ body.esp canvas,body.esp #mini img,body.esp #load,body.esp #load>div{scale:-1 1}
  #ui{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw}
  #ui button{font:600 12px/1 Lato,system-ui;letter-spacing:.08em;text-transform:uppercase;padding:11px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.45);color:#fff;backdrop-filter:blur(10px);cursor:pointer}
  #ui button:hover{background:rgba(196,102,42,.85);border-color:transparent}
@@ -48,7 +50,7 @@
 <div id="load"><div><span>A abrir a casa</span><b><i></i></b></div></div><div id="fade"></div>
 <div id="help">Arraste para olhar · clique no chão para andar · WASD / setas</div>
 <div id="ui"></div><div id="chips"></div><div id="toptip">Arraste para rodar · clique numa divisão para entrar</div><div id="where"></div><div id="joy"><i></i></div>
-<script>{const q=new URLSearchParams(location.search);const R=q.get('room')||'',V_=innerHeight>innerWidth*1.2?'_v':'';if(R==='rooftop'){document.querySelector('#load span').textContent='A abrir o rooftop';document.getElementById('toptip').textContent='Arraste para rodar · clique numa zona para entrar';}if(R==='rooftop')document.getElementById('load').style.backgroundImage=`linear-gradient(rgba(18,16,14,.35),rgba(18,16,14,.35)),url(renders/tour/roof_dia${V_}.jpg)`;if(R==='apt')document.getElementById('load').style.backgroundImage=`linear-gradient(rgba(18,16,14,.35),rgba(18,16,14,.35)),url(renders/tour/apt_${q.get('tipo')==='meio'?'meio_':''}dia${innerHeight>innerWidth*1.2?'_v':''}.jpg)`;}</script>
+<script>{const q=new URLSearchParams(location.search);if(q.get('room')==='apt'&&q.get('espelho')==='1')document.body.classList.add('esp');const R=q.get('room')||'',V_=innerHeight>innerWidth*1.2?'_v':'';if(R==='rooftop'){document.querySelector('#load span').textContent='A abrir o rooftop';document.getElementById('toptip').textContent='Arraste para rodar · clique numa zona para entrar';}if(R==='rooftop')document.getElementById('load').style.backgroundImage=`linear-gradient(rgba(18,16,14,.35),rgba(18,16,14,.35)),url(renders/tour/roof_dia${V_}.jpg)`;if(R==='apt')document.getElementById('load').style.backgroundImage=`linear-gradient(rgba(18,16,14,.35),rgba(18,16,14,.35)),url(renders/tour/apt_${q.get('tipo')==='meio'?'meio_':''}dia${innerHeight>innerWidth*1.2?'_v':''}.jpg)`;}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -60,7 +62,8 @@ THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.re
 THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;','vec3 lmE = lightMapTexel.rgb; lmE*=lmE; lmE*=lmE; vec3 lightMapIrradiance = lmE * lightMapIntensity;');
 // AgX "Medium High Contrast" look, as in the Cycles stills (log contrast 1.2, pivot 0.4)
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );','color = agxDefaultContrastApprox( clamp( ( color - 0.4 ) * 1.2 + 0.4, 0.0, 1.0 ) );');
-const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const SMALL=matchMedia('(hover:none)').matches,BASE='rooms/',TIPO=Q.get('tipo')==='meio'?'meio':'ponta';
+const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const SMALL=matchMedia('(hover:none)').matches,BASE='rooms/',TIPO=Q.get('tipo')==='meio'?'meio':'ponta',ESP=ROOM==='apt'&&Q.get('espelho')==='1';   // ESP: the mirror flat, the finished picture turned over, with hands and labels to match
+
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(hover:none)').matches?1.6:2));renderer.setSize(innerWidth,innerHeight);
 const EYE={'Entrada':.35,'Distribuição':.4,'Estendal':.4,'Ginásio':.77,'Sala de convívio':.77};let eye=0,eyeT=0,eyeSnap=true;
@@ -169,7 +172,7 @@ void main() {`);};
  const L=document.getElementById('load');if(Q.get('ui')==='0')L.remove();else{L.style.opacity=0;setTimeout(()=>L.remove(),900);}
  if(meta.illustrative){const b=document.createElement('div');b.id='ill';b.textContent=typeof meta.illustrative==='string'?meta.illustrative:'Imagem ilustrativa';document.body.appendChild(b);}
  if(meta.plan){const m=document.createElement('div');m.id='mini';m.innerHTML=`<img src="${BASE+meta.plan.img}" alt=""><div class="cone"></div><div class="me"></div>`;document.body.appendChild(m);{const P=meta.plan,k=(P.x1-P.x0)/(P.z1-P.z0);if(k<.6)m.style.width=`calc(${SMALL?34:44}vh * ${k.toFixed(3)})`;}
-  m.onclick=e=>{const r=m.getBoundingClientRect(),P=meta.plan;const x=P.x0+(e.clientX-r.left)/r.width*(P.x1-P.x0),z=P.z0+(e.clientY-r.top)/r.height*(P.z1-P.z0);
+  m.onclick=e=>{const r=m.getBoundingClientRect(),P=meta.plan;const x=P.x0+(ESP?r.right-e.clientX:e.clientX-r.left)/r.width*(P.x1-P.x0),z=P.z0+(e.clientY-r.top)/r.height*(P.z1-P.z0);
    const p=clampWalk(new THREE.Vector3(x,0,z)),rm=(meta.rooms||[]).find(r=>(r.rects||[r.rect]).some(q=>p.x>=Math.min(q[0],q[2])&&p.x<=Math.max(q[0],q[2])&&p.z>=Math.min(q[1],q[3])&&p.z<=Math.max(q[1],q[3]))),v=rm&&(meta.viewpoints||[]).find(v=>v.name===rm.name);if(v)go({...v,name:rm.name});else walkTo(p);};}
  const hp=document.getElementById('help');if(meta.rooms&&hp)hp.textContent='Ande livremente '+(ROOM==='rooftop'?'pelo rooftop':'pela casa')+' · arraste para olhar · clique no chão ou WASD';
  buildChips();if(Q.get('top')==='1')startTop(true);
@@ -178,8 +181,8 @@ let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
  if(meta.rooms){const r=meta.rooms.find(r=>(r.rects||[r.rect]).some(q=>P.x>=Math.min(q[0],q[2])&&P.x<=Math.max(q[0],q[2])&&P.z>=Math.min(q[1],q[3])&&P.z<=Math.max(q[1],q[3])));
   const n=r?r.name:lastRoom,w=document.getElementById('where');lastRoom=n;const m=photo.cur&&photo.o>.4?photo.cur:n;if(w.dataset.n!==m){w.dataset.n=m;w.style.opacity=0;setTimeout(()=>{w.textContent=m;w.style.opacity=1;},250);}}
  const m=document.getElementById('mini');if(m&&meta.plan){const P2=meta.plan,W=m.clientWidth,H=m.clientHeight;
-  const x=(P.x-P2.x0)/(P2.x1-P2.x0)*W,y=(P.z-P2.z0)/(P2.z1-P2.z0)*H;
-  m.querySelector('.me').style.cssText=`left:${x}px;top:${y}px`;m.querySelector('.cone').style.cssText=`left:${x}px;top:${y}px;transform:rotate(${-yaw*180/Math.PI}deg)`;}}
+  const x0=(P.x-P2.x0)/(P2.x1-P2.x0)*W,x=ESP?W-x0:x0,y=(P.z-P2.z0)/(P2.z1-P2.z0)*H;
+  m.querySelector('.me').style.cssText=`left:${x}px;top:${y}px`;m.querySelector('.cone').style.cssText=`left:${x}px;top:${y}px;transform:rotate(${(ESP?yaw:-yaw)*180/Math.PI}deg)`;}}
 function lookAngles(pos,look){const d=new THREE.Vector3(...look).sub(new THREE.Vector3(...pos));yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));}
 /* where each 360 opens: horizontal position in the picture and pitch, as in the tour */
 const FACE={'Sala':[0.0,-6.0],'Jantar':[0.985,-6.0],'Cozinha':[0.065,-6.0],'Suite':[0.895,-6.0],'Closet':[0.655,-4.0],'WC suite':[0.955,-9.0],'Quarto 2':[0.47,-9.0],'Quarto 3':[0.56,-9.0],'Casa de banho':[.7,-7],'WC serviço':[.965,-14],'Varanda':[0.8,-5.0]};
@@ -329,16 +332,16 @@ function buildChips(){chipBox.innerHTML='';chipList=[];const B=bounds();
  for(const c of src){const b=document.createElement('button');b.textContent=c.name;b.onclick=e=>{e.stopPropagation();if(mode==='top')enterAt(c.go,c.look);};chipBox.appendChild(b);chipList.push({...c,el:b});}}
 function placeChips(){const show=mode==='top'&&!lift;chipBox.style.display=show?'':'none';if(!show)return;
  for(const c of chipList){const v=c.p.clone().project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;
-  c.el.style.opacity=vis?1:0;c.el.style.pointerEvents=vis?'auto':'none';c.sx=(v.x+1)/2*innerWidth;c.sy=(1-v.y)/2*innerHeight;c.vis=vis;c.w=c.w||c.el.offsetWidth;c.h=c.h||c.el.offsetHeight;}
+  c.el.style.opacity=vis?1:0;c.el.style.pointerEvents=vis?'auto':'none';c.sx=(1+v.x*(ESP?-1:1))/2*innerWidth;c.sy=(1-v.y)/2*innerHeight;c.vis=vis;c.w=c.w||c.el.offsetWidth;c.h=c.h||c.el.offsetHeight;}
  const put=[];for(const c of chipList.filter(c=>c.vis).sort((a,b)=>a.sy-b.sy)){for(let i=0;i<12;i++){const o=put.find(o=>Math.abs(o.sx-c.sx)<(o.w+c.w)/2+4&&Math.abs(o.sy-c.sy)<(o.h+c.h)/2+3);if(!o)break;c.sy=o.sy+(o.h+c.h)/2+4;}put.push(c);
   c.oy=c.oy===undefined?c.sy:c.oy+(c.sy-c.oy)*.2;c.el.style.left=c.sx+'px';c.el.style.top=c.oy+'px';}}
 // look by dragging, walk by click
 let drag=null,moved=0;const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;el.setPointerCapture(e.pointerId);});
-el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
+el.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.x)*(ESP?-1:1),dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
  if(mode!=='walk'){if(mode==='top'){orb.auto=false;orb.az-=dx*.005;orb.el=Math.max(.38,Math.min(1.45,orb.el+dy*.004));}drag={x:e.clientX,y:e.clientY};return;}yaw+=dx*.0042;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*.0042));drag={x:e.clientX,y:e.clientY};if(target)target.look=null;if(path&&moved>6)path.hand=1;});
 el.addEventListener('pointerup',e=>{const was=drag;drag=null;if(!was||moved>6)return;
- const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1),camera);
+ const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX/innerWidth*2-1)*(ESP?-1:1),-e.clientY/innerHeight*2+1),camera);
  const hs=rc.intersectObjects(floorMeshes,false).filter(h=>mode!=='top'||h.point.y<clipPlane.constant-.05);const h=hs.find(h=>h.face&&h.face.normal&&Math.abs(h.object.localToWorld(h.face.normal.clone()).sub(h.object.localToWorld(new THREE.Vector3())).normalize().y)>.8);
  if(mode==='top'){if(h)enterAt(h.point,null);return;}if(mode!=='walk')return;
  if(h)walkTo(clampWalk(h.point.clone()));});
@@ -361,7 +364,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
   camera.quaternion.slerpQuaternions(fly.q0,fly.q1,Math.min(1,k*1.15));
   if(fly.entering&&clipPlane.constant<NOCUT&&camera.position.y<clipPlane.constant-.15){clipPlane.constant=NOCUT;setOutside(false);if(BG!==null)scene.background=BG;}
   if(fly.t>=1){const d=fly.done;fly=null;d&&d();}}
- else if(meta){let f=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0),s=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);if(jv){f=jv.f;s=jv.s*.7;}
+ else if(meta){let f=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0),s=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);if(jv){f=jv.f;s=jv.s*.7;}if(ESP)s=-s;
   const y0=camera.position.y,sp=keys['shift']?2.6:1.5,ac=1-Math.exp(-dt*(f||s?6:9));if(f||s){target=null;path=null;}
   vel.x+=((-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp-vel.x)*ac;vel.z+=((-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp-vel.z)*ac;const mv=Math.hypot(vel.x,vel.z)>.03;
   if(mv){const C=camera.position,F=floorY(C.x,C.z),k=clampWalk(C.clone(),F),off=Math.hypot(k.x-C.x,k.z-C.z);if(off>.05){C.x+=(k.x-C.x)*Math.min(1,dt*5);C.z+=(k.z-C.z)*Math.min(1,dt*5);}else{C.x+=vel.x*dt;clampWalk(C,F);C.z+=vel.z*dt;clampWalk(C,F);}}

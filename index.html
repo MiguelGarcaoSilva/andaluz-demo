@@ -110,6 +110,8 @@ nav button[aria-current=true]{background:var(--ink);color:#231c14}
 .dot .pv{position:absolute;left:50%;bottom:48px;width:216px;aspect-ratio:16/9;margin-left:-108px;border-radius:12px;background:#2a241d center/cover;box-shadow:0 14px 40px rgba(0,0,0,.5),0 0 0 2px rgba(246,242,236,.9);opacity:0;transform:translateY(8px) scale(.94);transform-origin:50% 100%;transition:opacity .22s,transform .22s;pointer-events:none}
 .dot.low .pv{bottom:auto;top:40px;transform-origin:50% 0}
 @media (hover:hover){.dot:hover,.dot:focus-visible{z-index:3}.dot:hover .pv,.dot:focus-visible .pv{opacity:1;transform:none}.dot:not(.low):hover span,.dot:not(.low):focus-visible span{top:auto;bottom:-6px;transform:translate(-50%,100%)}}
+/* the mirror flat: pictures turned over, names left readable */
+#flat.esp .layer>img,#flat.esp .layer>canvas,#flat.esp .dot .pv,#card.esp .im img,#card.esp #pano,#card.esp #strip button{scale:-1 1}
 #strip{display:flex;gap:8px;padding:0 16px 16px 22px;overflow-x:auto;scrollbar-width:none}
 #strip button{flex:0 0 auto;width:92px;height:52px;border-radius:9px;background:center/cover;opacity:.55;transition:opacity .2s,box-shadow .2s}
 #strip button:hover{opacity:.85}#strip button[aria-current=true]{opacity:1;box-shadow:0 0 0 2px #f6f2ec}
@@ -189,7 +191,7 @@ html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .sh
 <div id="foot">
  <div id="say"><h1></h1><p></p></div>
  <div id="spots" aria-label="Zonas do rooftop"></div>
- <div id="tools" hidden><label id="lf">Piso <select id="floorSel"></select></label><label id="lt" hidden>T3 <select id="tipoSel" aria-label="Que T3"><option value="ponta">da ponta</option><option value="meio">do meio</option></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><button id="above" class="tb" hidden>Ver de cima</button><button id="mapaB" class="tb" hidden>Acabamentos</button><button id="capaB" class="tb" hidden>Tirar a cobertura</button><a id="walk" class="tb" href="room.html?room=apt">Passear pela casa</a><a id="walkR" class="tb" href="room.html?room=rooftop" hidden>Passear pelo rooftop</a></div>
+ <div id="tools" hidden><label id="lf">Piso <select id="floorSel"></select></label><label id="lt" hidden>T3 <select id="tipoSel" aria-label="Que T3"><option value="5">da ponta</option><option value="3">do meio</option><option value="4">do meio, em espelho</option></select></label><label id="lb" hidden>Bloco <select id="blocoSel"><option>A</option><option>B</option><option>C</option></select></label><label id="ll" hidden>Letra <select id="letraSel"></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><button id="above" class="tb" hidden>Ver de cima</button><button id="mapaB" class="tb" hidden>Acabamentos</button><button id="capaB" class="tb" hidden>Tirar a cobertura</button><a id="walk" class="tb" href="room.html?room=apt">Passear pela casa</a><a id="walkR" class="tb" href="room.html?room=rooftop" hidden>Passear pelo rooftop</a></div>
 </div>
 <aside id="mapa" role="dialog" aria-modal="true" aria-labelledby="mapaT"><div class="mh"><h2 id="mapaT">Mapa de acabamentos</h2><button class="round" id="mapaX" aria-label="Fechar">×</button></div><div class="mb"></div></aside>
 <div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><div id="pins"></div><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p><button id="toMapa" hidden>← Acabamentos</button></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
@@ -204,11 +206,11 @@ window.__film=playIntro({onIdle(){lateGo();},day:innerWidth<760?'renders/ext_aer
 /* ── content ── */
 const ROOMS={
  'Suite':['renders/pano/suite_k_still.jpg','Cama curva em bouclé, papel de parede labiríntico e luz de poente.'],
- 'Varanda':['renders/pano/varanda_q_still.jpg','No T3 da ponta, a varanda dá a volta à casa. Nos outros T3 há varanda do lado da sala e do lado da cozinha.'],
+ 'Varanda':['renders/pano/varanda_r_still.jpg','No T3 da ponta, a varanda dá a volta à casa. Nos outros T3 há varanda do lado da sala e do lado da cozinha.'],
  'Closet':['renders/pano/closet_k_still.jpg','Vidro fumado com perfis em cobre e remate curvo em nogueira, aberto para o quarto.'],
  'Quarto 3':['renders/pano/quarto-3_k_still.jpg','Decoração ilustrativa, em tons de verde. Roupeiros brancos, chão em carvalho e saída para a varanda.'],
  'Quarto 2':['renders/pano/quarto-2_h_still.jpg','Decoração ilustrativa. Roupeiros brancos com interior em linho, chão em carvalho.'],
- 'WC suite':['renders/pano/wc-suite_k_still.jpg','Pedra verde com veios dourados, espelho escultural e lavatório oval, com acesso só pela suite.','Casa de banho da suite'],
+ 'WC suite':['renders/pano/wc-suite_l_still.jpg','Pedra verde com veios dourados, espelho escultural e lavatório oval, com acesso só pela suite.','Casa de banho da suite'],
  'Jantar':['renders/pano/jantar_l_still.jpg','Mesa branca com pés em nogueira, sob a sanca oval iluminada.'],
  'Sala':['renders/pano/sala_l_still.jpg','Ripado de nogueira, sofá curvo e janelas do chão ao teto, viradas a poente.'],
  'Casa de banho':['renders/pano/casa-de-banho_h_still.jpg','Arco em pedra com espelho iluminado, móvel em carvalho e torneiras em cobre.'],
@@ -220,13 +222,13 @@ const PINS={'Cozinha':[['Arca',.0353,.46],['Frigorífico',.041,.53],['Placa',.07
 /* passages between 360s: destination, x and y as fractions of the panorama */
 const GOTO={"Deck":[["Piscina",0.5482,0.5165],["Convívio",0.972,0.505]],"Piscina":[["Deck",0.026,0.5558]],"Jardim":[["Ginásio",0.166,0.515]],"Convívio":[["Deck",0.125,0.5026],["Ginásio",0.5826,0.5199]],"Ginásio":[["Convívio",0.3834,0.5199],["Jardim",0.8386,0.528]],"Sala":[["Jantar",0.875,0.6],["Varanda",0.018,0.475],["Cozinha",0.511,0.5],["Suite",0.552,0.575],["WC serviço",0.638,0.535]],"Jantar":[["Sala",0.1,0.6],["Varanda",0.034,0.49],["Cozinha",0.494,0.49],["Suite",0.521,0.575],["WC serviço",0.59,0.53]],"Cozinha":[["Sala",0.9965,0.52]],"Suite":[["Closet",0.615,0.5],["WC suite",0.5405,0.6],["Sala",0.522,0.455],["Quarto 3",0.514,0.535]],"Closet":[["Suite",0.9,0.55],["WC suite",0.533,0.55],["Sala",0.497,0.5]],"WC suite":[["Suite",0.17,0.55]],"Quarto 2":[["Casa de banho",0.024,0.56],["Sala",0.976,0.5]],"Casa de banho":[["Quarto 2",0.533,0.565],["Sala",0.533,0.49]],"WC serviço":[["Sala",0.165,0.53]],"Varanda":[["Sala",0.555,0.6]],"Quarto 3":[["Sala",0.055,0.49],["Suite",0.003,0.555]]};
 /* rooms whose windows show another part of the street from the middle flat: the 360 and its still */
-const MEIO={'Quarto 2':['renders/pano/quarto-2_h_meio.jpg','renders/pano/quarto-2_h_meio_still.jpg'],'Suite':['renders/pano/suite_k_meio.jpg','renders/pano/suite_k_meio_still.jpg'],'Quarto 3':['renders/pano/quarto-3_k_meio.jpg','renders/pano/quarto-3_k_meio_still.jpg'],'Closet':['renders/pano/closet_k_meio.jpg','renders/pano/closet_k_meio_still.jpg'],'Sala':['renders/pano/sala_l_meio.jpg','renders/pano/sala_l_meio_still.jpg'],'Jantar':['renders/pano/jantar_l_meio.jpg','renders/pano/jantar_l_meio_still.jpg'],'Cozinha':['renders/pano/cozinha_l_meio.jpg','renders/pano/cozinha_l_meio_still.jpg'],'Varanda':['renders/pano/varanda_q_meio.jpg','renders/pano/varanda_q_meio_still.jpg']};
+const MEIO={'Quarto 2':['renders/pano/quarto-2_h_meio.jpg','renders/pano/quarto-2_h_meio_still.jpg'],'Suite':['renders/pano/suite_k_meio.jpg','renders/pano/suite_k_meio_still.jpg'],'Quarto 3':['renders/pano/quarto-3_k_meio.jpg','renders/pano/quarto-3_k_meio_still.jpg'],'Closet':['renders/pano/closet_k_meio.jpg','renders/pano/closet_k_meio_still.jpg'],'Sala':['renders/pano/sala_l_meio.jpg','renders/pano/sala_l_meio_still.jpg'],'Jantar':['renders/pano/jantar_l_meio.jpg','renders/pano/jantar_l_meio_still.jpg'],'Cozinha':['renders/pano/cozinha_l_meio.jpg','renders/pano/cozinha_l_meio_still.jpg'],'Varanda':['renders/pano/varanda_r_meio.jpg','renders/pano/varanda_r_meio_still.jpg']};
 const de=(n,u)=>{const m=tipo==='meio'&&MEIO[n];return m?m[+u.includes('_still')]:u;};
-const PANOS={'Suite':['renders/pano/suite_k.jpg',0.895,-6.0],'Varanda':['renders/pano/varanda_q.jpg',0.8,-5.0],'Closet':['renders/pano/closet_k.jpg',0.655,-4.0],'Quarto 3':['renders/pano/quarto-3_k.jpg',0.56,-9.0],'Quarto 2':['renders/pano/quarto-2_h.jpg',0.47,-9.0],'WC suite':['renders/pano/wc-suite_k.jpg',0.955,-9.0],'Jantar':['renders/pano/jantar_l.jpg',0.985,-6.0],'Sala':['renders/pano/sala_l.jpg',0.0,-6.0],'Casa de banho':['renders/pano/casa-de-banho_h.jpg',0.74,-7.0],'Jardim':['renders/pano/rooftop-jardim_k.jpg',0.66,-6.0],'Deck':['renders/pano/rooftop-deck_k.jpg',0.55,-7.0],'Ginásio':['renders/pano/rooftop-ginasio_k.jpg',0.64,-7.0],'Convívio':['renders/pano/rooftop-convivio_k.jpg',0.47,-8.0],'Piscina':['renders/pano/rooftop-piscina_k.jpg',0.52,-9.0],'Cozinha':['renders/pano/cozinha_l.jpg',0.065,-6.0],'WC serviço':['renders/pano/wc-servico_h.jpg',0.99,-11.0]};
+const PANOS={'Suite':['renders/pano/suite_k.jpg',0.895,-6.0],'Varanda':['renders/pano/varanda_r.jpg',0.8,-5.0],'Closet':['renders/pano/closet_k.jpg',0.655,-4.0],'Quarto 3':['renders/pano/quarto-3_k.jpg',0.56,-9.0],'Quarto 2':['renders/pano/quarto-2_h.jpg',0.47,-9.0],'WC suite':['renders/pano/wc-suite_l.jpg',0.955,-9.0],'Jantar':['renders/pano/jantar_l.jpg',0.985,-6.0],'Sala':['renders/pano/sala_l.jpg',0.0,-6.0],'Casa de banho':['renders/pano/casa-de-banho_h.jpg',0.74,-7.0],'Jardim':['renders/pano/rooftop-jardim_k.jpg',0.66,-6.0],'Deck':['renders/pano/rooftop-deck_k.jpg',0.55,-7.0],'Ginásio':['renders/pano/rooftop-ginasio_k.jpg',0.64,-7.0],'Convívio':['renders/pano/rooftop-convivio_k.jpg',0.47,-8.0],'Piscina':['renders/pano/rooftop-piscina_k.jpg',0.52,-9.0],'Cozinha':['renders/pano/cozinha_l.jpg',0.065,-6.0],'WC serviço':['renders/pano/wc-servico_h.jpg',0.99,-11.0]};
 const SCENES={
  volta:{w:1920,h:1080,fx:.5,fy:.5,h1:'Rode o edifício',p:'Arraste para rodar. Toque num piso para entrar.',pts:[]},
  topo:{w:3200,h:1800,fx:.5,fy:.5,h1:'O rooftop visto de cima',p:'Jardim, ginásio, convívio, deck e piscina. Toque num ponto para ver.',pts:[]},
- building:{w:2560,h:1821,fx:innerWidth<760?.80:.42,fy:.3,h1:'Escolha o seu piso',p:'Os T3 já se podem visitar. Os T4, do lado esquerdo, chegam em breve.'},
+ building:{w:2560,h:1821,fx:innerWidth<760?.80:.42,fy:.3,h1:'Escolha o seu piso',p:'Os T3 já se podem visitar. Os T4 chegam em breve.'},
  flat:{w:1920,h:1080,fx:.5,fy:.5,h1:'',p:'',pts:[]},
  roof:{w:2560,h:1636,fx:.62,fy:.5,h1:'O rooftop',p:'Deck, piscina, jardim e convívio. Toque num ponto para ver.',
   pts:[{n:'Piscina',x:0.605,y:0.49,c:['renders/pano/rooftop-piscina_k_still.jpg','Piscina com zona rasa para crianças, aberta sobre os telhados da cidade.',null,0]},{n:'Convívio',x:0.13,y:0.42,c:['renders/pano/rooftop-convivio_k_still.jpg','Zona de convívio envidraçada, com vista para o terraço. Interior ilustrativo.',null,1]},{n:'Ginásio',x:0.3,y:0.55,c:['renders/pano/rooftop-ginasio_k_still.jpg','Ginásio envidraçado, ao lado do convívio e virado para o jardim. Interior ilustrativo.',null,1]},{n:'Deck',x:0.56,y:0.66,c:['renders/pano/rooftop-deck_k_still.jpg','Deck em madeira ao nível da piscina, sob a curva da cobertura em cobre.',null,0]},{n:'Jardim',x:0.05,y:0.6,c:['renders/pano/rooftop-jardim_k_still.jpg','Canteiros em pedra escura com alfazema e oliveiras, no topo norte do edifício.',null,0]}]}};
@@ -271,44 +273,48 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 /* ── floors, traced over the official image ── */
 const K=2560/2283,XD=[260,1050,1550,2050],LV_L=[150,325,490,660,835,1010,1185,1360,1500],LV_R=[622,702,778,855,935,1015,1095,1175,1239];
 const line=i=>{const L=LV_L[i],R=LV_R[i],m=L+10;return [L,m,m+(R-m)*.42,R];};
-/* The T4s fill the left end of the building (block C, both flats per floor; whether the inner one is a T4 or a T3 is open): shown, but not open, because there is no plan for them yet.
-   XS is the pier between block A and block B on the avenue side. */
-const XS=1573,yS=l=>l[2]+(l[3]-l[2])*(XS-1550)/500;
+/* Six flats per floor, numbered 0..5 from left to right as seen from the avenue: blocks C, B, A, two in each.
+   The two flats of a block mirror each other, television wall against television wall. Only the end flat of block C (0) is a T4.
+   The letters are deduced (two per floor, counted upwards) and the side of each one is not confirmed: they show on this computer only. */
+const LETRAS=/^(localhost|127\.)/.test(location.hostname)&&!/[?&]letras=0/.test(location.search),BLOCO='CCBBAA';
+const nome=(f,p)=>BLOCO[p]+'ABCDEFGHIJKLMNOP'[2*f+(p%2?0:1)],rotulo=(f,p)=>(LETRAS?nome(f,p)+' · ':'')+(p===0?'T4, em breve':p===5?'T3 da ponta':'T3 do meio');
+/* piers between the flats on the avenue side, measured on the official picture */
+const XB=[260,1281,1573,1709,1863,1992,2050],yAt=(l,x)=>x<=1050?l[0]+(l[1]-l[0])*(x-260)/790:x<=1550?l[1]+(l[2]-l[1])*(x-1050)/500:l[2]+(l[3]-l[2])*(x-1550)/500;
 const FL=[8,7,6,5,4,3,2,1,0].map(f=>({f,n:f===8?'Rooftop':f===0?'Rés-do-chão':f+'.º piso',t:f===8?'piscina e convívio':f===0?'T2, planta em breve':'T3 para visitar'}));
-const SOON=[];let floor=4,busy=false,cur='building',queued=null;try{floor=+sessionStorage.getItem('floor')||4;}catch(e){}
+const UN=[],soonT4=(F)=>say(F.n+(LETRAS?' · '+nome(F.f,0):'')+', T4','Este T4 vai estar disponível em breve. Os T3 já se podem visitar.');let floor=4,busy=false,cur='building',queued=null;try{floor=+sessionStorage.getItem('floor')||4;}catch(e){}
 for(const F of FL){const a=F.f===8?[85,95,345,590]:line(7-F.f),b=F.f===8?line(0):line(8-F.f);
- const split=F.f>0&&F.f<8,xm=split?(XS+2050)/2:XD[1],at=l=>split?(yS(l)+l[3])/2:l[1];
- F.c=[xm*K,(at(a)+at(b))/2*K];
- const poly=q=>{const p=document.createElementNS('http://www.w3.org/2000/svg','polygon');p.setAttribute('points',q.map(([x,y])=>(x*K).toFixed(1)+','+(y*K).toFixed(1)).join(' '));$('#building svg').append(p);return p;};
- let p;
- if(split){p=poly([[XS,yS(a)],[2050,a[3]],[2050,b[3]],[XS,yS(b)]]);
-  const s4=poly([[XD[0],a[0]],[XD[1],a[1]],[1550,a[2]],[XS,yS(a)],[XS,yS(b)],[1550,b[2]],[XD[1],b[1]],[XD[0],b[0]]]);s4.classList.add('soon');
-  const G={n:F.n,t:'bloco dos T4, em breve',c:[900*K,(a[1]+b[1])/2*K],els:[s4],soon:1};SOON.push(G);
-  s4.addEventListener('pointerenter',()=>hover(G));s4.addEventListener('pointerleave',()=>hover(null));s4.addEventListener('click',()=>{if(moved<6){hover(G);say(F.n+', bloco dos T4','Os T4 ficam deste lado do edifício. Este bloco vai estar disponível em breve. Do lado direito já pode visitar os T3.');}});}
- else p=poly([...XD.map((x,j)=>[x,a[j]]),...XD.map((x,j)=>[x,b[j]]).reverse()]);
- const b2=document.createElement('button');b2.textContent=F.f===0?'R/C':F.n;$('#floors').append(b2);F.els=[p,b2];
- for(const el of F.els){el.addEventListener('pointerenter',()=>hover(F));el.addEventListener('pointerleave',()=>hover(null));el.addEventListener('click',e=>{if(moved>=6)return;let q=null;if(el.closest('svg')&&F.f>0&&F.f<8){const b=box('building');q=(e.clientX-st.building.ox)/b.W>.867?'ponta':'meio';}choose(F,q);});}
- b2.addEventListener('focus',()=>hover(F));
- if(F.f>0&&F.f<8)$('#floorSel').append(new Option(F.n,F.f));}
-function hover(F){if(cur==='volta'){window.volta?.hover?.(F);return;}for(const G of [...FL,...SOON])for(const e of G.els)e.classList.toggle('hov',G===F);const t=$('#tag');
+ const split=F.f>0&&F.f<8,mid=(x0,x1)=>{const x=(x0+x1)/2;return [x*K,(yAt(a,x)+yAt(b,x))/2*K];};
+ F.c=split?mid(XB[1],XB[6]):mid(1050,1050);
+ const poly=(x0,x1)=>{const X=[x0,...XD.filter(x=>x>x0&&x<x1),x1],p=document.createElementNS('http://www.w3.org/2000/svg','polygon');p.setAttribute('points',[...X.map(x=>[x,yAt(a,x)]),...X.map(x=>[x,yAt(b,x)]).reverse()].map(([x,y])=>(x*K).toFixed(1)+','+(y*K).toFixed(1)).join(' '));$('#building svg').append(p);return p;};
+ const b2=document.createElement('button');b2.textContent=F.f===0?'R/C':F.n;$('#floors').append(b2);F.els=[b2];
+ const own=(el,G,f)=>{el.addEventListener('pointerenter',()=>hover(G));el.addEventListener('pointerleave',()=>hover(null));el.addEventListener('click',()=>{if(moved<6)f();});};
+ if(split)for(let p=0;p<6;p++){const e=poly(XB[p],XB[p+1]),G={F,p,n:F.n,t:rotulo(F.f,p),c:mid(XB[p],XB[p+1]),els:p?[e,b2]:[e],soon:!p};UN.push(G);if(p)F.els.push(e);else e.classList.add('soon');own(e,G,()=>{if(p)choose(F,p);else{hover(G);soonT4(F);}});}
+ else{const e=poly(260,2050);F.els.push(e);own(e,F,()=>choose(F));}
+ own(b2,F,()=>choose(F));b2.addEventListener('focus',()=>hover(F));
+ if(split)$('#floorSel').append(new Option(F.n,F.f));}
+function hover(F){if(cur==='volta'){window.volta?.hover?.(F);return;}const S=new Set(F?F.els:[]);for(const G of [...FL,...UN])for(const e of G.els)e.classList.toggle('hov',S.has(e));const t=$('#tag');
  if(!F||cur!=='building'||busy){t.style.opacity=0;return;}
  const b=box('building');t.textContent=F.n+' · '+F.t;t.style.left=Math.max(120,Math.min(innerWidth-120,st.building.ox+F.c[0]*b.s))+'px';t.style.top=Math.max($('nav').getBoundingClientRect().bottom+48,st.building.oy+F.c[1]*b.s)+'px';t.style.opacity=1;}
-function choose(F,q){if(q)setTipo(q);if(F.f===0){say('Rés-do-chão','Seis apartamentos T2. Planta disponível brevemente.');return;}
+function choose(F,q){if(q)setPos(q);if(F.f===0){say('Rés-do-chão','Seis apartamentos T2. Planta disponível brevemente.');return;}
  if(F.f<8){floor=F.f;keep();$('#floorSel').value=F.f;}go(F.f===8?'roof':'flat',F);}
 $('#floorSel').onchange=e=>{floor=+e.target.value;keep();copy('flat');};
-function keep(){try{sessionStorage.setItem('floor',floor);}catch(e){}}
+function keep(){sels();try{sessionStorage.setItem('floor',floor);}catch(e){}}
 /* ── moving between scenes: push into the chosen floor, the next scene settles from above ── */
 function say(h,p){$('#say h1').textContent=h;$('#say p').textContent=p;}
-/* two T3: the end flat (balcony on three sides) and the middle ones (balcony on the sala side and on the kitchen side). Same rooms, own picture and own walk. */
-let tipo='ponta',hasMeio=false;try{tipo=sessionStorage.getItem('tipo')||tipo;}catch(e){}
-const TX={ponta:['T3 da ponta, cerca de 150 m², com varanda em três frentes.',' Os outros T3 têm varanda só do lado da sala e do lado da cozinha. Planta de piso tipo: os painéis da varanda mudam de piso para piso.'],meio:['T3 do meio, com varanda do lado da sala e do lado da cozinha.',' Interior ilustrativo, igual ao da ponta. Os painéis da varanda mudam de piso para piso.']};
-function setTipo(v){if(v===tipo||v==='meio'&&!hasMeio)return;tipo=v;try{sessionStorage.setItem('tipo',v);}catch(e){}flatPics();if(cur==='flat')copy('flat');}
-function flatPics(){const P=innerHeight>innerWidth*1.2?'_v':'',B='renders/tour/apt_'+(tipo==='meio'?'meio_':'');$('#tipoSel').value=tipo;$('#walk').href='room.html?room=apt'+(tipo==='meio'?'&tipo=meio':'');
+/* which flat is open: pos 1..5 as above. The end one has its balcony on three sides, the others on two; even positions are the mirror image. */
+let pos=5,tipo='ponta',esp=false,hasMeio=false;const setP=p=>{pos=p;tipo=p===5?'ponta':'meio';esp=p%2===0;};try{setP(+sessionStorage.getItem('pos')||5);}catch(e){}
+const TX={ponta:['T3 da ponta, cerca de 150 m², com varanda em três frentes.',' Os outros T3 têm varanda só do lado da sala e do lado da cozinha. Planta de piso tipo: os painéis da varanda mudam de piso para piso.'],meio:['T3 do meio, com varanda do lado da sala e do lado da cozinha.',' Interior ilustrativo, igual ao da ponta. Os painéis da varanda mudam de piso para piso.'],esp:['T3 do meio, com varanda do lado da sala e do lado da cozinha.',' Planta provisória, em espelho com a do apartamento ao lado. Interior ilustrativo.']};
+const walkURL=()=>'room.html?room=apt'+(tipo==='meio'?'&tipo=meio':'')+(esp?'&espelho=1':'');
+function setPos(p){if(!(p>0)||p===pos||p<5&&!hasMeio)return;const pic=(p===5)!==(pos===5);setP(p);try{sessionStorage.setItem('pos',p);}catch(e){}if(pic)flatPics();mirror();sels();if(cur==='flat')copy('flat');}
+/* the mirror flat is the same picture turned over; names and buttons stay readable */
+function mirror(){$('#flat').classList.toggle('esp',esp);$('#walk').href=walkURL();for(const p of SCENES.flat.pts)p.x=esp?1-p.x0:p.x0;if(SCENES.flat.pts.length){points('flat');labels();}}
+function sels(){$('#tipoSel').value=pos===5?'5':esp?'4':'3';if(!LETRAS)return;const B=BLOCO[pos];$('#blocoSel').value=B;$('#letraSel').replaceChildren(...[0,1,2,3,4,5].filter(p=>BLOCO[p]===B).reverse().map(p=>{const o=new Option(nome(floor,p)[1]+(p?'':' · T4, em breve'),p);o.disabled=!p;return o;}));$('#letraSel').value=pos;}
+function flatPics(){const P=innerHeight>innerWidth*1.2?'_v':'',B='renders/tour/apt_'+(tipo==='meio'?'meio_':'');
  const L=$('#flat .layer'),was=L.querySelector('img').src.includes('renders/');if(was){L.style.opacity=.25;}
  $('#flat img').src=B+'dia'+P+'.jpg';$('#flat .night').src=B+'noite'+P+'.jpg';const c=$('#flatlive'),n=c.cloneNode();n.style.visibility='hidden';n.dataset.deep=B+'mapa'+P+'.png';n.dataset.gain='.28';c.replaceWith(n);
  $('#flat img').decode().catch(()=>{}).then(()=>{L.style.opacity='';window.vivo&&vivo(n);sunTo($('#sun input').value/100);});}
-$('#tipoSel').onchange=e=>setTipo(e.target.value);
-function copy(k){if(k==='flat'){const t=TX[tipo];return say(floor+'.º piso',innerWidth<760?(tipo==='meio'?'Varanda em duas frentes.':'Cerca de 150 m², varanda em três frentes.'):t[0]+t[1]);}say(SCENES[k].h1,SCENES[k].p);}
+$('#tipoSel').onchange=e=>setPos(+e.target.value);$('#letraSel').onchange=e=>setPos(+e.target.value);$('#blocoSel').onchange=e=>setPos({A:5,B:3,C:1}[e.target.value]);
+function copy(k){if(k==='flat'){const t=TX[esp?'esp':tipo];return say(floor+'.º piso'+(LETRAS?' · '+nome(floor,pos):''),innerWidth<760?(esp?'Planta provisória, em espelho.':tipo==='meio'?'Varanda em duas frentes.':'Cerca de 150 m², varanda em três frentes.'):t[0]+t[1]);}say(SCENES[k].h1,SCENES[k].p);}
 function T(k,v,origin){const L=$('#'+k+' .layer');if(origin)L.style.transformOrigin=origin;L.style.transform=v;}
 function origin(F){return `${F.c[0]/2560*100}% ${F.c[1]/1821*100}%`;}
 let pertoOk=0;
@@ -325,7 +331,7 @@ async function go(k,F,push=true){if(busy){queued=[k,F,push];return;}if(k===cur)r
  await wait(1100);if(k!=='building')perto(F,0);$('#'+k).classList.add('ready');tools();busy=false;flush();if(k==='topo'&&hasCapa&&!capaAuto)setTimeout(()=>{if(cur==='topo'&&!capaAuto){capaAuto=true;capa(true);}},700);}
 /* free walk on the roof: on when rooms/rooftop.json is the new model */
 const ROOF_WALK=true;
-function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=$('#mapaB').hidden=!f;if(!f)mapa.classList.remove('on');$('#lt').hidden=!f||!hasMeio;$('#sun').hidden=!(t||r||f&&hasNight);if(r)poolLoad();$('#capaB').hidden=!(t&&hasCapa);$('#walkR').hidden=!(ROOF_WALK&&(r||t));$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
+function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=$('#mapaB').hidden=!f;if(!f)mapa.classList.remove('on');$('#lt').hidden=!f||!hasMeio||LETRAS;$('#lb').hidden=$('#ll').hidden=!f||!hasMeio||!LETRAS;$('#sun').hidden=!(t||r||f&&hasNight);if(r)poolLoad();$('#capaB').hidden=!(t&&hasCapa);$('#walkR').hidden=!(ROOF_WALK&&(r||t));$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
 let hasNight=false;
 let hasCapa=false,capaAuto=false;
 function capa(open){$('#topo').classList.toggle('aberto',open);$('#capaB').textContent=open?'Pôr a cobertura':'Tirar a cobertura';}
@@ -381,7 +387,7 @@ async function toPool(){if(!pool||pool.readyState<3||busy)return;busy=true;await
 function points(k){const L=$('#'+k+' .layer');$$('.dot',L).forEach(d=>d.remove());
  SCENES[k].pts.forEach((p,i)=>{const b=document.createElement('button');b.className='dot'+(k==='topo'&&/Gin|Conv/.test(p.n)?' dentro':'');b.style.left=p.x*100+'%';b.style.top=p.y*100+'%';b.style.transitionDelay=i*60+'ms';b.innerHTML='<i></i><div class="pv"></div><span></span>';b.lastChild.textContent=p.n;$('.pv',b).style.backgroundImage=`url(${thumb(p.c[0])})`;if(p.y<.36)b.classList.add('low');b.onclick=async()=>{if(moved>=6)return;if(k==='roof'&&p.n==='Piscina')await toPool();if(cur===k)openCard(k,i,b);};L.append(b);p.el=b;});}
 /* 360 viewer, loaded on first use */
-const pano=$('#pano'),PV={};
+const pano=$('#pano'),PV={},vira=()=>card.classList.contains('esp');
 /* which way "u = 0" looks in each picture (turns), from the scene they were rendered in: keeps the direction from one to the next */
 const PYAW={'Sala':0.5,'Jantar':0.5,'Cozinha':0.5,'Suite':0.5,'Closet':0.5,'WC suite':0.5,'Casa de banho':0.5,'WC serviço':0.5,'Quarto 2':0.5,'Quarto 3':0.5,'Varanda':0.5};
 /* moving water, plants and clouds inside a 360: mask R water, G plants (0 at the root), B open sky */
@@ -437,18 +443,18 @@ function panoRun(name,tk){const T3=PV.T;PV.run=true;lifeOn(name,tk);PV.at=list.f
  const f=n=>{if(!PV.run||tk!==PV.tk)return;const dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;const go=Math.min(1,Math.max(0,(n-(PV.born||0)-650)/1400));if(PV.auto)PV.lon+=dt*3.2*go;LV.t.value+=dt;if(PV.zoom&&Math.abs(PV.c.fov-PV.zoom)>.05){PV.c.fov+=(PV.zoom-PV.c.fov)*(1-Math.exp(-dt*1.5*go));PV.c.updateProjectionMatrix();}LV.o.value+=((LV.want||0)-LV.o.value)*Math.min(1,dt*1.6);
   if(PV.ease){const q=PV.ease,k=(1-Math.exp(-dt*2.1))*Math.min(1,(n-q[2])/700);PV.lon+=(q[0]-PV.lon)*k;PV.lat+=(q[1]-PV.lat)*k;if(Math.abs(q[0]-PV.lon)<.4)PV.ease=null;}
   const a=PV.lon*Math.PI/180,b=PV.lat*Math.PI/180;PV.c.lookAt(Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a));PV.r.render(PV.s,PV.c);
-  const put=[];for(const q of PV.pins){const w=q.v.clone().multiplyScalar(5).project(PV.c),ok=w.z<1&&Math.abs(w.x)<.94&&Math.abs(w.y)<.9;q.e.style.opacity=ok?1:0;q.e.style.visibility=ok?'visible':'hidden';const X=(w.x+1)/2*pano.clientWidth;let Y=(1-w.y)/2*pano.clientHeight;if(ok){q.w=q.w||q.e.offsetWidth;for(let i=0;i<6;i++){const o=put.find(o=>Math.abs(o[0]-X)<(o[2]+q.w)/2+4&&Math.abs(o[1]-Y)<48);if(!o)break;Y=o[1]+49;}put.push([X,Y,q.w]);}q.e.style.transform=`translate(${X}px,${Y}px) translate(-50%,-50%)`;}
+  const put=[];for(const q of PV.pins){const w=q.v.clone().multiplyScalar(5).project(PV.c),ok=w.z<1&&Math.abs(w.x)<.94&&Math.abs(w.y)<.9;q.e.style.opacity=ok?1:0;q.e.style.visibility=ok?'visible':'hidden';const X=(1+w.x*(vira()?-1:1))/2*pano.clientWidth;let Y=(1-w.y)/2*pano.clientHeight;if(ok){q.w=q.w||q.e.offsetWidth;for(let i=0;i<6;i++){const o=put.find(o=>Math.abs(o[0]-X)<(o[2]+q.w)/2+4&&Math.abs(o[1]-Y)<48);if(!o)break;Y=o[1]+49;}put.push([X,Y,q.w]);}q.e.style.transform=`translate(${X}px,${Y}px) translate(-50%,-50%)`;}
   requestAnimationFrame(f);};
  requestAnimationFrame(f);const fo=FOCO&&FOCO.r===name?FOCO:null;PV.pins=[...(fo?[]:PINS[name]||[]),...(GOTO[name]||[]).filter(g=>list.some(p=>p.n===g[0])).map(g=>[...g,1])].map(([t,x,y,to])=>{const e=document.createElement(to?'button':'span');e.textContent=t;if(to){e.setAttribute('aria-label','Ir para '+t);e.onclick=()=>show(list.findIndex(p=>p.n===t),[x,y]);e.onpointerenter=e.onfocus=()=>{PV.auto=false;};}$('#pins').append(e);const o=x*2*Math.PI,a=(.5-y)*Math.PI;return {e,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))};});
  if(fo){const e=document.createElement('div');e.className='foco';e.innerHTML='<i></i><b></b>';e.lastChild.textContent=fo.t;$('#pins').append(e);const o=fo.u*2*Math.PI,a=(.5-fo.v)*Math.PI;PV.pins.unshift({e,w:52,v:new T3.Vector3(Math.cos(a)*Math.cos(o),Math.sin(a),Math.cos(a)*Math.sin(o))});
   PV.auto=false;const D=((fo.u*360-PV.lon)%360+540)%360-180;PV.ease=[PV.lon+D,(.5-fo.v)*180*.92,performance.now()];PV.zoom=PV.c.aspect<1?64:52;}else PV.zoom=PV.c.aspect<1?85:68;
  pano.classList.add('on');$('#look').hidden=false;$('#look').style.opacity=1;}
 {let d=null;pano.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};PV.auto=false;PV.ease=null;pano.setPointerCapture(e.pointerId);$('#look').style.opacity=0;});
- pano.addEventListener('pointermove',e=>{if(!d)return;const k=PV.c.fov/pano.clientHeight;PV.lon-=(e.clientX-d.x)*k;PV.lat=Math.max(-70,Math.min(70,PV.lat+(e.clientY-d.y)*k));d={x:e.clientX,y:e.clientY};});
+ pano.addEventListener('pointermove',e=>{if(!d)return;const k=PV.c.fov/pano.clientHeight;PV.lon-=(e.clientX-d.x)*k*(vira()?-1:1);PV.lat=Math.max(-70,Math.min(70,PV.lat+(e.clientY-d.y)*k));d={x:e.clientX,y:e.clientY};});
  pano.addEventListener('pointerup',()=>d=null);pano.addEventListener('pointercancel',()=>d=null);}
 function show(i,via){if(FOCO&&FOCO.used)FOCO=null;else if(FOCO)FOCO.used=1;at=(i+list.length)%list.length;const p=list[at],c=p.c;if(card.classList.contains('on'))im.style.opacity=0;const n=new Image();const cu=de(p.n,c[0]);n.onload=()=>{im.src=cu;im.style.opacity=1;};n.src=cu;
  im.alt=c[2]||p.n;$('#ct').textContent=FOCO?FOCO.t:c[2]||p.n;$('#card p').textContent=FOCO?FOCO.d:c[1];$('#toMapa').hidden=!FOCO;$('.ill').hidden=!c[3];$$('#strip button').forEach((b,j)=>{b.setAttribute('aria-current',j===at);if(j===at)b.scrollIntoView({block:'nearest',inline:'center'});});(via?stepTo(p.n,...via):openPano(p.n)).catch(()=>{});}
-function openCard(k,i,el){list=SCENES[k].pts;$('#strip').replaceChildren(...list.map((p,j)=>{const b=document.createElement('button');b.setAttribute('aria-label',p.n);b.style.backgroundImage=`url(${thumb(p.c[0])})`;b.onclick=()=>show(j);return b;}));lastDot=el;im.style.transition='none';im.src=thumb(list[i].c[0]);im.style.opacity=1;im.offsetWidth;im.style.transition='';const r=el.getBoundingClientRect();fig.style.setProperty('--dx',r.left+r.width/2-innerWidth/2+'px');fig.style.setProperty('--dy',r.top+r.height/2-innerHeight/2+'px');
+function openCard(k,i,el){card.classList.toggle('esp',k==='flat'&&esp);list=SCENES[k].pts;$('#strip').replaceChildren(...list.map((p,j)=>{const b=document.createElement('button');b.setAttribute('aria-label',p.n);b.style.backgroundImage=`url(${thumb(p.c[0])})`;b.onclick=()=>show(j);return b;}));lastDot=el;im.style.transition='none';im.src=thumb(list[i].c[0]);im.style.opacity=1;im.offsetWidth;im.style.transition='';const r=el.getBoundingClientRect();fig.style.setProperty('--dx',r.left+r.width/2-innerWidth/2+'px');fig.style.setProperty('--dy',r.top+r.height/2-innerHeight/2+'px');
  fig.style.transition='none';fig.offsetWidth;fig.style.transition='';show(i);card.classList.add('on');document.body.classList.add('card');$('#x').focus({preventScroll:true});history.pushState({k:cur,floor,card:1},'',location.hash||'#'+cur);}
 const leave=()=>{if(history.state?.card)history.back();else closeCard();};
 function closeCard(){if(!card.classList.contains('on'))return;card.classList.remove('on');document.body.classList.remove('card');PV.run=false;PV.tk=(PV.tk||0)+1;pano.classList.remove('on');$('#pins').replaceChildren();lastDot&&lastDot.focus({preventScroll:true});}
@@ -465,13 +471,13 @@ $('#sun input').oninput=e=>sunTo(e.target.value/100);
  const has=u=>fetch(u,{method:'HEAD'}).then(r=>r.ok).catch(()=>false);
  const V=await has('renders/tour/apt_dia.jpg')?'apt_dia':'apt_prov';
  const PV_=V==='apt_dia'&&innerHeight>innerWidth*1.2?'_v':'';
- hasMeio=await has('renders/tour/apt_meio_dia.jpg');if(!hasMeio)tipo='ponta';$('#tipoSel').value=tipo;const PF=V==='apt_dia'&&tipo==='meio'?'apt_meio_':'apt_';if(tipo==='meio')$('#walk').href='room.html?room=apt&tipo=meio';
+ hasMeio=await has('renders/tour/apt_meio_dia.jpg');if(!hasMeio)setP(5);sels();$('#walk').href=walkURL();const PF=V==='apt_dia'&&tipo==='meio'?'apt_meio_':'apt_';
  $('#flat img').src=`renders/tour/${V==='apt_dia'?PF+'dia':V}${PV_}.jpg`;
  if(V==='apt_dia'&&await has('renders/tour/apt_noite.jpg')){$('#flat .night').src=`renders/tour/${PF}noite${PV_}.jpg`;hasNight=true;
   const live=()=>{const c=$('#flatlive');c.dataset.deep=`renders/tour/${PF}mapa${PV_}.png`;c.dataset.gain='.28';window.vivo&&vivo(c);};document.readyState==='complete'?live():addEventListener('load',live);}
  const J=await fetch(`renders/tour/${V==='apt_dia'?'apt_pontos'+PV_:'apt_prov'}.json`).then(r=>r.json()).catch(()=>[]);
  const A=Array.isArray(J)?J:J.pontos||J.rooms||Object.entries(J).map(([name,p])=>({name,...p}));
- const ORD=['Sala','Jantar','Cozinha','Suite','Closet','WC suite','Quarto 2','Quarto 3','Casa de banho','WC serviço','Varanda','Estendal'];SCENES.flat.pts=A.filter(p=>ROOMS[p.name]).sort((a,b)=>ORD.indexOf(a.name)-ORD.indexOf(b.name)).map(p=>({n:p.name,x:p.x,y:p.y,c:ROOMS[p.name]}));
+ const ORD=['Sala','Jantar','Cozinha','Suite','Closet','WC suite','Quarto 2','Quarto 3','Casa de banho','WC serviço','Varanda','Estendal'];SCENES.flat.pts=A.filter(p=>ROOMS[p.name]).sort((a,b)=>ORD.indexOf(a.name)-ORD.indexOf(b.name)).map(p=>({n:p.name,x:esp?1-p.x:p.x,x0:p.x,y:p.y,c:ROOMS[p.name]}));$('#flat').classList.toggle('esp',esp);
  $('#flat img').decode?.().then(()=>{const i=$('#flat img');SCENES.flat.w=i.naturalWidth;SCENES.flat.h=i.naturalHeight;st.flat.ox=null;place('flat');}).catch(()=>{});
  const RO=['Deck','Piscina','Jardim','Convívio','Ginásio'];SCENES.roof.pts.sort((p,q)=>RO.indexOf(p.n)-RO.indexOf(q.n));points('flat');points('roof');
  $('#spots').replaceChildren(...SCENES.roof.pts.map(p=>{const b=document.createElement('button');b.textContent=p.n;b.onclick=()=>{moved=0;p.el.click();};return b;}));

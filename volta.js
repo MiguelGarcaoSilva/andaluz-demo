@@ -47,7 +47,7 @@ window.volta = (() => {
   }
   const fineAt = i => { const o = fine && fine.got.get(Math.floor(i / fine.G)); return o && o[i % fine.G]; };
   async function preload() {
-    if (!floors) fetch(DIR + 'volta_pisos3.json').then(r => r.json()).then(d => { floors = d; floorsAt = -1; }).catch(() => {});
+    if (!floors) fetch(DIR + 'volta_pisos6.json').then(r => r.json()).then(d => { floors = d; floorsAt = -1; }).catch(() => {});
     await load(HOME).ok;
     if (window.VideoDecoder && !(fine === null && asked)) { fineLoad(); await new Promise(r => { let n = 0; const iv = setInterval(() => { if (SUB > 1 || ++n > 40 || asked && !fine && n > 8) { clearInterval(iv); r(); } }, 100); }); if (SUB > 1) return; }
     const order = [...Array(N).keys()].sort((a, b) => Math.abs(a - HOME) - Math.abs(b - HOME));
@@ -86,7 +86,7 @@ window.volta = (() => {
     floorsAt = shown;
     if (!floors || !floors[shown]) return;
     for (const [n, polys] of Object.entries(floors[shown])) {
-      const F = n === 'rooftop' ? FL[0] : n === 'RC' ? FL[8] : FL.find(q => q.f === +n[0]), soon = n.endsWith('T4'), kind = n.endsWith('_P') ? 'ponta' : n.endsWith('_M') ? 'meio' : null;
+      const F = n === 'rooftop' ? FL[0] : n === 'RC' ? FL[8] : FL.find(q => q.f === +n[0]), kind = /^\d_\d$/.test(n) ? +n[2] : null, soon = kind === 0;   // kind: which of the six flats, see UN in the page
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       p.setAttribute('d', polys.map(a => 'M' + a.reduce((s, v, k) => s + (k ? (k % 2 ? ',' : 'L') : '') + v, '') + 'Z').join(''));
       p.setAttribute('class', soon ? 'soon' : '');
@@ -98,9 +98,9 @@ window.volta = (() => {
       p.addEventListener('click', e => {
         if (moved >= 6) return;
         // floors are thin on a phone: the first tap shows which one, the second goes in
-        if (e.pointerType === 'touch' && !soon && armed !== n) { armed = n; mark(p); say(F.f > 0 && F.f < 8 ? F.n + ', T3 ' + (kind === 'ponta' ? 'da ponta' : 'do meio') : F.n, 'Toque outra vez para entrar.'); return; }
+        if (e.pointerType === 'touch' && !soon && armed !== n) { armed = n; mark(p); say(F.n + (kind ? ' · ' + rotulo(F.f, kind) : ''), 'Toque outra vez para entrar.'); return; }
         armed = null;
-        if (soon) { mark(p); say(F.n + ', bloco dos T4', 'Os T4 ficam deste lado do edifício. Este bloco vai estar disponível em breve. Do lado direito já pode visitar os T3.'); } else choose(F, kind);
+        if (soon) { mark(p); soonT4(F); } else choose(F, kind);
       });
       svg.append(p);
     }
@@ -110,7 +110,7 @@ window.volta = (() => {
     FL.forEach(F => F.els[1].classList.toggle('hov', !!p && !p.soon && p.F === F));
     const t = document.getElementById('tag');
     if (!p || drag) { t.style.opacity = 0; return; }
-    t.textContent = p.F.n + ' · ' + (p.soon ? 'bloco dos T4, em breve' : p.kind ? 'T3 ' + (p.kind === 'ponta' ? 'da ponta' : 'do meio') : p.F.t);
+    t.textContent = p.F.n + ' · ' + (p.kind !== null ? rotulo(p.F.f, p.kind) : p.F.t);
     t.style.left = Math.max(120, Math.min(innerWidth - 120, rest.x + p.at[0] * rest.w)) + 'px';
     t.style.top = Math.max(document.querySelector('nav').getBoundingClientRect().bottom + 48, rest.y + p.at[1] * rest.h) + 'px';
     t.style.opacity = 1;
@@ -183,11 +183,11 @@ window.volta = (() => {
   const arc = () => Promise.all([load(HOME).ok, new Promise((ok, no) => {
     film = document.createElement('video'); Object.assign(film, { muted: true, playsInline: true, preload: 'auto' }); film.setAttribute('playsinline', '');
     film.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; film.oncanplaythrough = ok; film.onerror = no;
-    film.src = DIR + (small ? 'm/' : '') + 'aterrar.mp4'; film.load();
+    film.src = DIR + (small ? 'm/' : '') + 'aterrar.mp4?v=2'; film.load();
   })]);
   async function land(reveal, alive) {
-    const B = document.getElementById('building'), BL = B.querySelector('.layer'), T1 = 3000, T2 = 3000, TD = 2150, OV = .075;
-    const io = (x, p) => { x = Math.min(1, Math.max(0, x)); return x < .5 ? Math.pow(2 * x, p) / 2 : 1 - Math.pow(2 - 2 * x, p) / 2; };
+    const B = document.getElementById('building'), BL = B.querySelector('.layer'), T1 = 3600, T2 = 3000, TD = 2590, OV = .075;
+    const io = x => { x = Math.min(1, Math.max(0, x)); return (x * x * (3 - 2 * x) + x * x * x * (6 * x * x - 15 * x + 10)) / 2; };   // the same curve as the film
     const set = (el, v) => { el.style.transition = 'none'; el.classList.toggle('on', v); el.offsetWidth; el.style.transition = ''; };
     place(); shown = -1; f = HOME; draw(); if (film) { cv.after(film); try { await film.play(); } catch (e) { film.remove(); film = null; } }
     window.__landing = true; set(sec, true); set(B, false); layer.style.transition = BL.style.transition = 'none';
@@ -197,7 +197,7 @@ window.volta = (() => {
     await new Promise(done => (function step(now) {
       if (alive && !alive() || shownB && (busy || cur !== 'building')) return done();
       // the clock follows the film: if the film has to wait, the camera waits with it
-      const vt = film && !film.ended ? film.currentTime * 1000 : T1; t = Math.max(t, Math.min(t + Math.min(50, now - was), vt >= T1 - 60 ? 1e9 : vt + 90)); was = now; const u = t / T1, k = io((u - .30) / .70, 2.4), s0 = 1 + .05 * Math.min(1, u);
+      const vt = film && !film.ended ? film.currentTime * 1000 : T1; t = Math.max(t, Math.min(t + Math.min(50, now - was), vt >= T1 - 60 ? 1e9 : vt + 90)); was = now; const u = t / T1, k = io((u - .15) / .85), s0 = 1 + .05 * Math.min(1, u);
       const g = 1 + OV * (t < TD ? 1 : .5 + .5 * Math.cos(Math.PI * Math.min(1, (t - TD) / (T1 + T2 - TD))));
       const goal = [cx - rest.x + (z[0] + rest.x - cx) * g, cy - rest.y + (z[1] + rest.y - cy) * g, z[2] * g], a = [(1 - s0) * rest.w / 2, (1 - s0) * rest.h / 2, s0];
       layer.style.transform = tf(a.map((v, i) => v + (goal[i] - v) * k));
