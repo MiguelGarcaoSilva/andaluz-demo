@@ -12,7 +12,7 @@ const NAMES=/*NAMES*/[
  [13.5,15.03,"Bancada, parede e móveis","Cerâmico tipo Patagónia, rose gold e taupe"],
  [15.13,16.35,"Lava-louça e misturadora","Em cobre"],
  [16.45,18.05,"Closet","Estrutura em cobre e prateleiras com luz"],
- [18.25,19.4,"Casa de banho da suite","Pedra verde e torneiras pretas"],
+ [18.25,19.4,"Casa de banho da suite","Cerâmico tipo Amazonite e torneiras gunmetal"],
  [19.57,21.07,"Rooftop","Piscina, fitness e espaço de lazer"]]/*END*/;
 const LONG=/*LONG*/21.37/*END*/,WIDE=2.3,BARS=/*BARS*/[20.62, 21.42]/*END*/;      // length of the clip; its black bars (2.3:1) and when they open
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};

@@ -191,7 +191,7 @@ html.film-out header,html.film-out #foot,html.film-out #floors,html.film-out .sh
 <div id="foot">
  <div id="say"><h1></h1><p></p></div>
  <div id="spots" aria-label="Zonas do rooftop"></div>
- <div id="tools" hidden><label id="lf">Piso <select id="floorSel"></select></label><label id="lt" hidden>T3 <select id="tipoSel" aria-label="Que T3"><option value="5">da ponta</option><option value="3">do meio</option><option value="4">do meio, em espelho</option></select></label><label id="lb" hidden>Bloco <select id="blocoSel"><option>A</option><option>B</option><option>C</option></select></label><label id="ll" hidden>Letra <select id="letraSel"></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><button id="above" class="tb" hidden>Ver de cima</button><button id="mapaB" class="tb" hidden>Acabamentos</button><button id="capaB" class="tb" hidden>Tirar a cobertura</button><a id="walk" class="tb" href="room.html?room=apt">Passear pela casa</a><a id="walkR" class="tb" href="room.html?room=rooftop" hidden>Passear pelo rooftop</a></div>
+ <div id="tools" hidden><label id="lf">Piso <select id="floorSel"></select></label><label id="lt" hidden>Varanda <select id="tipoSel" aria-label="Que T3, pela varanda"><option value="5">três frentes</option><option value="3">duas frentes</option><option value="4">duas frentes, planta em espelho</option></select></label><label id="lb" hidden>Bloco <select id="blocoSel"><option>A</option><option>B</option><option>C</option></select></label><label id="ll" hidden>Letra <select id="letraSel"></select></label><label id="sun" hidden>Dia <input type="range" min="0" max="100" value="0" aria-label="Do dia para a noite"> Noite</label><button id="above" class="tb" hidden>Ver de cima</button><button id="mapaB" class="tb" hidden>Acabamentos</button><button id="capaB" class="tb" hidden>Tirar a cobertura</button><a id="walk" class="tb" href="room.html?room=apt">Passear pela casa</a><a id="walkR" class="tb" href="room.html?room=rooftop" hidden>Passear pelo rooftop</a></div>
 </div>
 <aside id="mapa" role="dialog" aria-modal="true" aria-labelledby="mapaT"><div class="mh"><h2 id="mapaT">Mapa de acabamentos</h2><button class="round" id="mapaX" aria-label="Fechar">×</button></div><div class="mb"></div></aside>
 <div id="card" role="dialog" aria-modal="true" aria-labelledby="ct"><figure><div class="im"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><canvas id="pano" aria-label="Vista 360°, arraste para olhar à volta"></canvas><div id="pins"></div><span id="look" hidden>Arraste para olhar à volta</span><span class="ill" hidden>Imagem ilustrativa</span><button class="round" id="x" aria-label="Fechar">×</button></div><figcaption><div><h2 id="ct"></h2><p></p><button id="toMapa" hidden>← Acabamentos</button></div><button class="round" id="pv" aria-label="Divisão anterior">‹</button><button class="round" id="nx" aria-label="Divisão seguinte">›</button></figcaption><div id="strip"></div></figure></div>
@@ -206,15 +206,15 @@ window.__film=playIntro({onIdle(){lateGo();},day:innerWidth<760?'renders/ext_aer
 /* ── content ── */
 const ROOMS={
  'Suite':['renders/pano/suite_k_still.jpg','Cama curva em bouclé, papel de parede labiríntico e luz de poente.'],
- 'Varanda':['renders/pano/varanda_r_still.jpg','No T3 da ponta, a varanda dá a volta à casa. Nos outros T3 há varanda do lado da sala e do lado da cozinha.'],
+ 'Varanda':['renders/pano/varanda_r_still.jpg','Num T3 por piso, a varanda dá a volta à casa. Nos outros há varanda do lado da sala e do lado da cozinha.'],
  'Closet':['renders/pano/closet_k_still.jpg','Vidro fumado com perfis em cobre e remate curvo em nogueira, aberto para o quarto.'],
  'Quarto 3':['renders/pano/quarto-3_k_still.jpg','Decoração ilustrativa, em tons de verde. Roupeiros brancos, chão em carvalho e saída para a varanda.'],
  'Quarto 2':['renders/pano/quarto-2_h_still.jpg','Decoração ilustrativa. Roupeiros brancos com interior em linho, chão em carvalho.'],
- 'WC suite':['renders/pano/wc-suite_l_still.jpg','Pedra verde com veios dourados, espelho escultural e lavatório oval, com acesso só pela suite.','Casa de banho da suite'],
+ 'WC suite':['renders/pano/wc-suite_l_still.jpg','Cerâmico verde tipo Amazonite, com veios dourados, espelho escultural e lavatório oval, com acesso só pela suite.','Casa de banho da suite'],
  'Jantar':['renders/pano/jantar_l_still.jpg','Mesa branca com pés em nogueira, sob a sanca oval iluminada.'],
  'Sala':['renders/pano/sala_l_still.jpg','Ripado de nogueira, sofá curvo e janelas do chão ao teto, viradas a poente.'],
  'Casa de banho':['renders/pano/casa-de-banho_h_still.jpg','Arco em pedra com espelho iluminado, móvel em carvalho e torneiras em cobre.'],
- 'Cozinha':['renders/pano/cozinha_l_still.jpg','Pedra tipo Patagónia, móveis em rose gold e taupe, lava-louça em cobre e eletrodomésticos encastrados.'],
+ 'Cozinha':['renders/pano/cozinha_l_still.jpg','Cerâmico tipo Patagónia, móveis em rose gold e taupe, lava-louça em cobre e eletrodomésticos encastrados.'],
  'WC serviço':['renders/pano/wc-servico_h_still.jpg','Lavatório preto canelado, cobre e papel de parede em relevo, com porta para a sala.','WC de serviço']};
 /* path-traced 360s: image, start u (0-1 across the panorama), start pitch. renders/pano/panos.json overrides these */
 /* labels inside a 360: text, x and y as fractions of the panorama */
@@ -276,8 +276,8 @@ const line=i=>{const L=LV_L[i],R=LV_R[i],m=L+10;return [L,m,m+(R-m)*.42,R];};
 /* Six flats per floor, numbered 0..5 from left to right as seen from the avenue: blocks C, B, A, two in each.
    The two flats of a block mirror each other, television wall against television wall. Only the end flat of block C (0) is a T4.
    The letters are deduced (two per floor, counted upwards) and the side of each one is not confirmed: they show on this computer only. */
-const LETRAS=/^(localhost|127\.)/.test(location.hostname)&&!/[?&]letras=0/.test(location.search),BLOCO='CCBBAA';
-const nome=(f,p)=>BLOCO[p]+'ABCDEFGHIJKLMNOP'[2*f+(p%2?0:1)],rotulo=(f,p)=>(LETRAS?nome(f,p)+' · ':'')+(p===0?'T4, em breve':p===5?'T3 da ponta':'T3 do meio');
+const LETRAS=!/[?&]letras=0/.test(location.search),BLOCO='CCBBAA';
+const nome=(f,p)=>BLOCO[p]+'ABCDEFGHIJKLMNOP'[2*f+(p%2?0:1)],rotulo=(f,p)=>(LETRAS?nome(f,p)+' · ':'')+(p===0?'T4, em breve':'T3');
 /* piers between the flats on the avenue side, measured on the official picture */
 const XB=[260,1281,1573,1709,1863,1992,2050],yAt=(l,x)=>x<=1050?l[0]+(l[1]-l[0])*(x-260)/790:x<=1550?l[1]+(l[2]-l[1])*(x-1050)/500:l[2]+(l[3]-l[2])*(x-1550)/500;
 const FL=[8,7,6,5,4,3,2,1,0].map(f=>({f,n:f===8?'Rooftop':f===0?'Rés-do-chão':f+'.º piso',t:f===8?'piscina e convívio':f===0?'T2, planta em breve':'T3 para visitar'}));
@@ -303,7 +303,7 @@ function keep(){sels();try{sessionStorage.setItem('floor',floor);}catch(e){}}
 function say(h,p){$('#say h1').textContent=h;$('#say p').textContent=p;}
 /* which flat is open: pos 1..5 as above. The end one has its balcony on three sides, the others on two; even positions are the mirror image. */
 let pos=5,tipo='ponta',esp=false,hasMeio=false;const setP=p=>{pos=p;tipo=p===5?'ponta':'meio';esp=p%2===0;};try{setP(+sessionStorage.getItem('pos')||5);}catch(e){}
-const TX={ponta:['T3 da ponta, cerca de 150 m², com varanda em três frentes.',' Os outros T3 têm varanda só do lado da sala e do lado da cozinha. Planta de piso tipo: os painéis da varanda mudam de piso para piso.'],meio:['T3 do meio, com varanda do lado da sala e do lado da cozinha.',' Interior ilustrativo, igual ao da ponta. Os painéis da varanda mudam de piso para piso.'],esp:['T3 do meio, com varanda do lado da sala e do lado da cozinha.',' Planta provisória, em espelho com a do apartamento ao lado. Interior ilustrativo.']};
+const TX={ponta:['T3, cerca de 150 m², com varanda em três frentes.',' Os outros T3 têm varanda só do lado da sala e do lado da cozinha. Planta de piso tipo: os painéis da varanda mudam de piso para piso.'],meio:['T3, com varanda do lado da sala e do lado da cozinha.',' Interior ilustrativo. Os painéis da varanda mudam de piso para piso.'],esp:['T3, com varanda do lado da sala e do lado da cozinha.',' Planta provisória, em espelho com a do apartamento ao lado. Interior ilustrativo.']};
 const walkURL=()=>'room.html?room=apt'+(tipo==='meio'?'&tipo=meio':'')+(esp?'&espelho=1':'');
 function setPos(p){if(!(p>0)||p===pos||p<5&&!hasMeio)return;const pic=(p===5)!==(pos===5);setP(p);try{sessionStorage.setItem('pos',p);}catch(e){}if(pic)flatPics();mirror();sels();if(cur==='flat')copy('flat');}
 /* the mirror flat is the same picture turned over; names and buttons stay readable */
