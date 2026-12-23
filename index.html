@@ -47,6 +47,7 @@ body.card .layer{filter:blur(16px) brightness(.55)}
 #mapa .it .go{grid-column:2;grid-row:1/3;display:grid;gap:8px;justify-items:end}#mapa .it button{min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:14px;white-space:nowrap}#mapa .it button:hover{background:rgba(255,255,255,.2)}
 #mapa .no{margin:22px 0 0;font-size:14px;line-height:1.5;opacity:.75}
 /* the roof lifts off in the view from above: .com = complete picture, .capa = the canopy alone */
+#topo{background:color-mix(in srgb,rgb(5,6,13) calc(var(--n,0)*100%),rgb(73,67,67))}
 #topo .com,#topo .capa{position:absolute;inset:0;pointer-events:none;visibility:hidden}
 #topo.temcapa .com,#topo.temcapa .capa{visibility:visible}
 #topo .com .n,#topo .capa .n{opacity:var(--n,0)}
@@ -233,10 +234,11 @@ const SCENES={
 const st={};for(const k in SCENES)st[k]={ox:null,oy:null};
 /* portrait phones: the whole flat fits between the menu and the controls, so every room can be tapped */
 const FIT={x0:.10,x1:.90,y0:.135,y1:.885},fits=k=>k==='flat'&&innerWidth<760&&innerHeight>innerWidth*1.2;
-function box(k){const S=SCENES[k];if(fits(k)){const top=118,bot=innerHeight-($('#foot').offsetHeight||190)-44,s=Math.min((innerWidth-12)/(FIT.x1-FIT.x0)/S.w,(bot-top)/(FIT.y1-FIT.y0)/S.h);return {W:S.w*s,H:S.h*s,s,top};}const s=Math.max(innerWidth/S.w,innerHeight/S.h);return {W:S.w*s,H:S.h*s,s};}
+function box(k){const S=SCENES[k];if(fits(k)){const top=118,bot=innerHeight-($('#foot').offsetHeight||190)-44,s=Math.min((innerWidth-12)/(FIT.x1-FIT.x0)/S.w,(bot-top)/(FIT.y1-FIT.y0)/S.h);return {W:S.w*s,H:S.h*s,s,top};}/* the roof from above is always whole in a wide window: never wider than the window */
+ const s=k==='topo'&&S.w>S.h?innerWidth/S.w*(innerWidth/S.w*S.h<innerHeight?1:Math.max(1,innerHeight/(innerWidth/S.w*S.h))):Math.max(innerWidth/S.w,innerHeight/S.h);return {W:S.w*s,H:S.h*s,s};}
 function place(k){if(k==='volta'){window.volta?.place?.();return;}const S=SCENES[k],o=st[k],b=box(k),L=$('#'+k+' .layer');
  if(fits(k)){o.ox=innerWidth/2-(FIT.x0+FIT.x1)/2*b.W;o.oy=b.top-FIT.y0*b.H;}else{if(o.ox===null){o.ox=innerWidth/2-S.fx*b.W;o.oy=innerHeight/2-S.fy*b.H;}
- o.ox=Math.min(0,Math.max(innerWidth-b.W,o.ox));o.oy=Math.min(0,Math.max(innerHeight-b.H,o.oy));}
+ o.ox=Math.min(0,Math.max(innerWidth-b.W,o.ox));o.oy=b.H<innerHeight?(innerHeight-b.H)/2:Math.min(0,Math.max(innerHeight-b.H,o.oy));}
  L.style.width=b.W+'px';L.style.height=b.H+'px';L.style.left=o.ox+'px';L.style.top=o.oy+'px';}
 const relayout=()=>{for(const k in SCENES){st[k].ox=null;place(k);}labels();};
 /* labels that would cover each other drop below their dot */
