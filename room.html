@@ -19,10 +19,10 @@
  #ui button{font:600 12px/1 Lato,system-ui;letter-spacing:.08em;text-transform:uppercase;padding:11px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.64);color:#fff;cursor:pointer}
  #ui button:hover{background:rgba(196,102,42,.85);border-color:transparent}
  #load{position:fixed;inset:0;display:grid;place-items:center;background:#15161a;transition:opacity .8s;font:300 14px Lato,system-ui;letter-spacing:.2em;text-transform:uppercase}
- #help{position:fixed;left:18px;top:16px;font:12px/1.5 Lato,system-ui;opacity:.75;text-shadow:0 1px 3px #000}
+ #help{position:fixed;left:18px;top:16px;font:12px/1.5 Lato,system-ui;opacity:.95;text-shadow:0 0 2px rgba(0,0,0,.85),0 1px 5px rgba(0,0,0,.75)}
  #ill{position:fixed;right:18px;top:16px;font:600 11px Lato,system-ui;letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border-radius:999px;background:rgba(20,20,22,.66)}
  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
- #where{position:fixed;left:50%;top:56px;transform:translateX(-50%);font:300 22px/1 Lato,system-ui;letter-spacing:.06em;text-shadow:0 1px 8px rgba(0,0,0,.6);transition:opacity .5s;pointer-events:none}
+ #where{position:fixed;left:50%;top:56px;transform:translateX(-50%);font:300 22px/1 Lato,system-ui;letter-spacing:.06em;text-shadow:0 0 2px rgba(0,0,0,.55),0 1px 10px rgba(0,0,0,.8);transition:opacity .5s;pointer-events:none}
  #mini{position:fixed;right:18px;bottom:22px;width:210px;border-radius:14px;overflow:hidden;background:rgba(20,20,22,.66);box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:crosshair}
  #mini img{display:block;width:100%;opacity:.92}
  #mini .me{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#c4662a;border:2px solid #fff;box-shadow:0 0 0 6px rgba(196,102,42,.25)}
@@ -256,7 +256,7 @@ const depart=(q,look)=>{olhar.zero();const v=path&&path.plan?path.v||0:0,w=path&
 /* looking around by hand: the picture follows the pointer within a few hundredths of a second, evenly in every frame, and comes to rest softly when let go */
 const olhar={y:0,p:0,r:40,vy:0,vp:0,t:0,
  zero(){this.y=this.p=this.vy=this.vp=0;},
- down(){if(this.r<40)this.zero();this.r=40;this.vy=this.vp=0;this.t=performance.now();},
+ down(){const g=this.r<40&&Math.abs(this.y)+Math.abs(this.p)>.002;if(this.r<40)this.zero();this.r=40;this.vy=this.vp=0;this.t=performance.now();return g;},   // true: this touch stopped a glide
  move(dy,dp){const n=performance.now(),d=Math.max(4,n-this.t)/1000,k=1-Math.exp(-d/.04);this.t=n;this.y+=dy;this.p+=dp;this.vy+=(dy/d-this.vy)*k;this.vp+=(dp/d-this.vp)*k;},
  up(){if(performance.now()-this.t>60||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=v=>Math.max(-3.5,Math.min(3.5,v));this.r=11;this.y=c(this.vy)/11;this.p=c(this.vp)/11;},
  step(dt){if(path&&!path.hand){this.zero();return;}if(!this.y&&!this.p)return;const a=1-Math.exp(-dt*this.r),y=this.y*a,p=this.p*a;yaw+=y;pitch=Math.max(-1.3,Math.min(1.3,pitch+p));this.y-=y;this.p-=p;if(Math.abs(this.y)+Math.abs(this.p)<2e-5)this.y=this.p=0;}};
@@ -355,10 +355,11 @@ function placeChips(){const show=mode==='top'&&!lift;chipBox.style.display=show?
   c.oy=c.oy===undefined?c.sy:c.oy+(c.sy-c.oy)*.2;c.el.style.left=c.sx+'px';c.el.style.top=c.oy+'px';}}
 // look by dragging, walk by click
 let drag=null,moved=0;const el=renderer.domElement;
-el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;olhar.down();el.setPointerCapture(e.pointerId);});
+el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;drag.stop=olhar.down();el.setPointerCapture(e.pointerId);});
 el.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.x)*(ESP?-1:1),dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
- if(mode!=='walk'){if(mode==='top'){orb.auto=false;orb.az-=dx*.005;orb.el=Math.max(.38,Math.min(1.45,orb.el+dy*.004));}drag={x:e.clientX,y:e.clientY};return;}olhar.move(dx*.0042,dy*.0042);drag={x:e.clientX,y:e.clientY};if(target)target.look=null;if(path&&moved>6)path.hand=1;});
-el.addEventListener('pointerup',e=>{const was=drag;drag=null;if(was&&moved>6&&mode==='walk')olhar.up();if(!was||moved>6)return;
+ if(mode!=='walk'){if(mode==='top'){orb.auto=false;orb.az-=dx*.005;orb.el=Math.max(.38,Math.min(1.45,orb.el+dy*.004));}drag={x:e.clientX,y:e.clientY};return;}olhar.move(dx*.0042,dy*.0042);drag={x:e.clientX,y:e.clientY,stop:drag.stop};if(target)target.look=null;if(path&&moved>6)path.hand=1;});
+el.addEventListener('pointerup',e=>{const was=drag;drag=null;if(was&&moved>6&&mode==='walk')olhar.up();if(!was||moved>6||was.stop)return;   // a touch that only stops the glide is not a click
+ 
  const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX/innerWidth*2-1)*(ESP?-1:1),-e.clientY/innerHeight*2+1),camera);
  const hs=rc.intersectObjects(floorMeshes,false).filter(h=>mode!=='top'||h.point.y<clipPlane.constant-.05);const h=hs.find(h=>h.face&&h.face.normal&&Math.abs(h.object.localToWorld(h.face.normal.clone()).sub(h.object.localToWorld(new THREE.Vector3())).normalize().y)>.8);
  if(mode==='top'){if(h)enterAt(h.point,null);return;}if(mode!=='walk')return;
