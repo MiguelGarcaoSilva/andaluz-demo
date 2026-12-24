@@ -62,7 +62,7 @@ THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.re
 THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;','vec3 lmE = lightMapTexel.rgb; lmE*=lmE; lmE*=lmE; vec3 lightMapIrradiance = lmE * lightMapIntensity;');
 // AgX "Medium High Contrast" look, as in the Cycles stills (log contrast 1.2, pivot 0.4)
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('color = agxDefaultContrastApprox( color );','color = agxDefaultContrastApprox( clamp( ( color - 0.4 ) * 1.2 + 0.4, 0.0, 1.0 ) );');
-const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const SMALL=matchMedia('(hover:none)').matches,BASE='rooms/',TIPO=Q.get('tipo')==='meio'?'meio':'ponta',ESP=ROOM==='apt'&&Q.get('espelho')==='1';   // ESP: the mirror flat, the finished picture turned over, with hands and labels to match
+const Q=new URLSearchParams(location.search);const ROOM=Q.get('room')||'sala';const SMALL=matchMedia('(hover:none)').matches,BASE='rooms/',TIPO=Q.get('tipo')==='meio'?'meio':'ponta',ESP=ROOM==='apt'&&Q.get('espelho')==='1',PISO=ROOM!=='apt'?0:/^[1-7]$/.test(Q.get('piso'))?+Q.get('piso'):4;   // ESP: the mirror flat, the finished picture turned over, with hands and labels to match
 
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(hover:none)').matches?1.6:2));renderer.setSize(innerWidth,innerHeight);
@@ -104,11 +104,13 @@ async function load(room){
  // five gym pieces left at the origin of the rooftop model, under the deck edge
  if(ROOM==='rooftop'){const out=[];g.scene.traverse(o=>{if(/^1\|deck_(GymBall|Mat[AB]$|OakSolidX)/.test(o.name))out.push(o);});for(const o of out)o.removeFromParent();}
  // one model, two flats: the end T3 (balcony on three sides) and the middle T3 (balcony on two)
- {const out=[];g.scene.traverse(o=>{const v=o.userData&&o.userData.variant;if(v&&v!==TIPO)out.push(o);});for(const o of out)o.removeFromParent();if(TIPO==='meio'){for(const p of Object.values(meta.panos||{}))if(p.img_meio)p.img=p.img_meio;if(meta.walk_meio)meta.walk=meta.walk_meio;if(meta.plan&&meta.plan.img_meio)meta.plan.img=meta.plan.img_meio;
-  if(meta.backdrop_meio){const T=await new THREE.TextureLoader().loadAsync(BASE+meta.backdrop_meio).catch(()=>null);
+ {const out=[];g.scene.traverse(o=>{const v=o.userData&&o.userData.variant;if(v&&v!==TIPO)out.push(o);});for(const o of out)o.removeFromParent();if(TIPO==='meio'){for(const p of Object.values(meta.panos||{}))if(p.img_meio)p.img=p.img_meio;if(meta.walk_meio)meta.walk=meta.walk_meio;if(meta.plan&&meta.plan.img_meio)meta.plan.img=meta.plan.img_meio;}
+  // the town outside, seen from the chosen floor
+  if(PISO)for(const k of ['Varanda','Cozinha','Quarto 2','Quarto 3','Sala','Jantar']){const p=meta.panos&&meta.panos[k];if(p)p.img=p.img.replace(/_[a-z](?=(_meio)?\.jpg$)/,'_piso'+PISO);}
+  if(PISO){const ld=u=>new THREE.TextureLoader().loadAsync(BASE+u).catch(()=>null),T=await ld('apt_backdrop_piso'+PISO+(TIPO==='meio'?'_meio':'')+'.jpg')||(TIPO==='meio'&&meta.backdrop_meio?await ld(meta.backdrop_meio):null);
    if(T){const S=new Set();g.scene.traverse(o=>{if(o.isMesh&&/Backdrop/.test(o.name))for(const m of [].concat(o.material))for(const k of ['map','emissiveMap']){const t=m[k];if(!t||t===T)continue;
      if(!S.size){T.flipY=t.flipY;T.colorSpace=t.colorSpace;T.wrapS=t.wrapS;T.wrapT=t.wrapT;T.channel=t.channel;T.offset.copy(t.offset);T.repeat.copy(t.repeat);T.anisotropy=t.anisotropy;T.needsUpdate=true;}S.add(t);m[k]=T;m.needsUpdate=true;}});
-    for(const t of S)t.dispose();}}}}
+    for(const t of S)t.dispose();}}}
  g.scene.traverse(o=>{if(o.isMesh&&/Backdrop/.test(o.name))for(const m of [].concat(o.material))if(!m.userData.tom){m.userData.tom=1;m.color.multiplyScalar(.74);if(m.emissive)m.emissive.multiplyScalar(.74);}});
  const WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.needsUpdate=true;
  // mirrors: the sharp picture of the room, projected on the room's own walls so the reflection follows the visitor
