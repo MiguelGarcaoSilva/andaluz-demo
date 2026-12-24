@@ -14,22 +14,23 @@
  canvas{display:block;touch-action:none}
  body.esp canvas{position:relative;z-index:-1}   /* turned over, a picture would cover the buttons */
  body.esp canvas,body.esp #mini img,body.esp #load,body.esp #load>div{scale:-1 1}
+ /* no blur behind what floats over the 3D: it would be worked out again in every frame */
  #ui{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw}
- #ui button{font:600 12px/1 Lato,system-ui;letter-spacing:.08em;text-transform:uppercase;padding:11px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.45);color:#fff;backdrop-filter:blur(10px);cursor:pointer}
+ #ui button{font:600 12px/1 Lato,system-ui;letter-spacing:.08em;text-transform:uppercase;padding:11px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.64);color:#fff;cursor:pointer}
  #ui button:hover{background:rgba(196,102,42,.85);border-color:transparent}
  #load{position:fixed;inset:0;display:grid;place-items:center;background:#15161a;transition:opacity .8s;font:300 14px Lato,system-ui;letter-spacing:.2em;text-transform:uppercase}
  #help{position:fixed;left:18px;top:16px;font:12px/1.5 Lato,system-ui;opacity:.75;text-shadow:0 1px 3px #000}
- #ill{position:fixed;right:18px;top:16px;font:600 11px Lato,system-ui;letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border-radius:999px;background:rgba(20,20,22,.55);backdrop-filter:blur(8px)}
+ #ill{position:fixed;right:18px;top:16px;font:600 11px Lato,system-ui;letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border-radius:999px;background:rgba(20,20,22,.66)}
  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
  #where{position:fixed;left:50%;top:56px;transform:translateX(-50%);font:300 22px/1 Lato,system-ui;letter-spacing:.06em;text-shadow:0 1px 8px rgba(0,0,0,.6);transition:opacity .5s;pointer-events:none}
- #mini{position:fixed;right:18px;bottom:22px;width:210px;border-radius:14px;overflow:hidden;background:rgba(20,20,22,.55);backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:crosshair}
+ #mini{position:fixed;right:18px;bottom:22px;width:210px;border-radius:14px;overflow:hidden;background:rgba(20,20,22,.66);box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:crosshair}
  #mini img{display:block;width:100%;opacity:.92}
  #mini .me{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#c4662a;border:2px solid #fff;box-shadow:0 0 0 6px rgba(196,102,42,.25)}
  #mini .cone{position:absolute;width:0;height:0;margin:-30px 0 0 -14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid rgba(196,102,42,.35);transform-origin:14px 30px}
- #joy{position:fixed;left:26px;bottom:90px;width:120px;height:120px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.3);backdrop-filter:blur(6px);display:none;touch-action:none}
+ #joy{position:fixed;left:26px;bottom:90px;width:120px;height:120px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,22,.36);display:none;touch-action:none}
  #joy i{pointer-events:none;position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,255,255,.85)}
  #chips{position:fixed;inset:0;pointer-events:none}
- #chips button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:600 11px/1 Lato,system-ui;letter-spacing:.12em;text-transform:uppercase;padding:9px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(20,20,22,.6);color:#fff;backdrop-filter:blur(8px);cursor:pointer;white-space:nowrap;transition:background .2s,opacity .3s}
+ #chips button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:600 11px/1 Lato,system-ui;letter-spacing:.12em;text-transform:uppercase;padding:9px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(20,20,22,.7);color:#fff;cursor:pointer;white-space:nowrap;transition:background .2s,opacity .3s}
  #chips button:hover{background:rgba(196,102,42,.9);border-color:transparent}
  body.top #mini,body.top #joy,body.top #where,body.top #help{display:none!important}
  body.top #ui .vp{display:none}
@@ -180,14 +181,14 @@ void main() {`);};
    const p=clampWalk(new THREE.Vector3(x,0,z)),rm=(meta.rooms||[]).find(r=>(r.rects||[r.rect]).some(q=>p.x>=Math.min(q[0],q[2])&&p.x<=Math.max(q[0],q[2])&&p.z>=Math.min(q[1],q[3])&&p.z<=Math.max(q[1],q[3]))),v=rm&&(meta.viewpoints||[]).find(v=>v.name===rm.name);if(v)go({...v,name:rm.name});else walkTo(p);};}
  const hp=document.getElementById('help');if(meta.rooms&&hp)hp.textContent='Ande livremente '+(ROOM==='rooftop'?'pelo rooftop':'pela casa')+' · arraste para olhar · clique no chão ou WASD';
  buildChips();if(Q.get('top')==='1')startTop(true);
- window.__room={photo,route,trip:()=>path,isWalking:()=>!!path,scene,camera,renderer,meta,go,startTop,enterAt};}
+ window.__room={photo,route,trip:()=>path,isWalking:()=>!!path,scene,camera,renderer,meta,go,startTop,enterAt,look:()=>[yaw,pitch]};}
 let lastRoom='';function hud(){if(!meta)return;const P=camera.position;
  if(meta.rooms){const r=meta.rooms.find(r=>(r.rects||[r.rect]).some(q=>P.x>=Math.min(q[0],q[2])&&P.x<=Math.max(q[0],q[2])&&P.z>=Math.min(q[1],q[3])&&P.z<=Math.max(q[1],q[3])));
   const n=r?r.name:lastRoom,w=document.getElementById('where');lastRoom=n;const m=photo.cur&&photo.o>.4?photo.cur:n;if(w.dataset.n!==m){w.dataset.n=m;w.style.opacity=0;setTimeout(()=>{w.textContent=m;w.style.opacity=1;},250);}}
  const m=document.getElementById('mini');if(m&&meta.plan){const P2=meta.plan,W=m.clientWidth,H=m.clientHeight;
   const x0=(P.x-P2.x0)/(P2.x1-P2.x0)*W,x=ESP?W-x0:x0,y=(P.z-P2.z0)/(P2.z1-P2.z0)*H;
   m.querySelector('.me').style.cssText=`left:${x}px;top:${y}px`;m.querySelector('.cone').style.cssText=`left:${x}px;top:${y}px;transform:rotate(${(ESP?yaw:-yaw)*180/Math.PI}deg)`;}}
-function lookAngles(pos,look){const d=new THREE.Vector3(...look).sub(new THREE.Vector3(...pos));yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));}
+function lookAngles(pos,look){olhar.zero();const d=new THREE.Vector3(...look).sub(new THREE.Vector3(...pos));yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));}
 /* where each 360 opens: horizontal position in the picture and pitch, as in the tour */
 const FACE={'Sala':[0.0,-6.0],'Jantar':[0.985,-6.0],'Cozinha':[0.065,-6.0],'Suite':[0.895,-6.0],'Closet':[0.655,-4.0],'WC suite':[0.955,-9.0],'Quarto 2':[0.47,-9.0],'Quarto 3':[0.56,-9.0],'Casa de banho':[.7,-7],'WC serviço':[.965,-14],'Varanda':[0.8,-5.0]};
 const CALM=false;   // the walk and the opening are the piece itself: they also run where the device asks for less motion; a second tap on a room cuts straight there
@@ -251,7 +252,14 @@ function plan(q,look,v0=0,w0=0){
  const C=new Float64Array(N);for(let i=1;i<N;i++)C[i]=C[i-1]+H*Zs[i];return {S,Y,I,C,T:C[N-1],t:0,i:0};}
 function stride(dt){const k=path.plan,b=path;k.t=Math.min(k.T,k.t+dt);while(k.i<k.C.length-2&&k.C[k.i+1]<k.t)k.i++;const i=k.i,u=Math.max(0,Math.min(1,(k.t-k.C[i])/Math.max(1e-6,k.C[i+1]-k.C[i]))),s0=b.s,y0=yaw;b.s=k.S[i]+(k.S[i+1]-k.S[i])*u;const p=along(b,b.s);
  if(!b.hand){yaw=k.Y[i]+(k.Y[i+1]-k.Y[i])*u;pitch=k.I[i]+(k.I[i+1]-k.I[i])*u;}if(dt>0){b.v=(b.s-s0)/dt;b.w=b.hand?0:(yaw-y0)/dt;}return p;}
-const depart=(q,look)=>{const v=path&&path.plan?path.v||0:0,w=path&&path.plan?path.w||0:0;q.look=look||null;q.plan=plan(q,look,v,w);path=q;target=null;};
+const depart=(q,look)=>{olhar.zero();const v=path&&path.plan?path.v||0:0,w=path&&path.plan?path.w||0:0;q.look=look||null;q.plan=plan(q,look,v,w);path=q;target=null;};
+/* looking around by hand: the picture follows the pointer within a few hundredths of a second, evenly in every frame, and comes to rest softly when let go */
+const olhar={y:0,p:0,r:40,vy:0,vp:0,t:0,
+ zero(){this.y=this.p=this.vy=this.vp=0;},
+ down(){if(this.r<40)this.zero();this.r=40;this.vy=this.vp=0;this.t=performance.now();},
+ move(dy,dp){const n=performance.now(),d=Math.max(4,n-this.t)/1000,k=1-Math.exp(-d/.04);this.t=n;this.y+=dy;this.p+=dp;this.vy+=(dy/d-this.vy)*k;this.vp+=(dp/d-this.vp)*k;},
+ up(){if(performance.now()-this.t>60||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=v=>Math.max(-3.5,Math.min(3.5,v));this.r=11;this.y=c(this.vy)/11;this.p=c(this.vp)/11;},
+ step(dt){if(path&&!path.hand){this.zero();return;}if(!this.y&&!this.p)return;const a=1-Math.exp(-dt*this.r),y=this.y*a,p=this.p*a;yaw+=y;pitch=Math.max(-1.3,Math.min(1.3,pitch+p));this.y-=y;this.p-=p;if(Math.abs(this.y)+Math.abs(this.p)<2e-5)this.y=this.p=0;}};
 const turn=(ty,tp,a)=>{let d=ty-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw+=d*a;pitch+=(tp-pitch)*a;};
 /* ── standing still: the live model dissolves into the path-traced 360 taken from the very same spot ── */
 const PHONE=matchMedia('(hover:none)').matches,photo={cur:null,want:null,o:0,still:0,tex:{},busy:{}};
@@ -318,7 +326,7 @@ let outside=null;function setOutside(hide){sidePlane.constant=hide&&ROOM==='apt'
  for(const o of outside)o.visible=!hide;}
 let before=null;function backIn(){if(mode!=='top')return;const v=before||meta.spawn;enterAt(new THREE.Vector3(v.pos[0],0,v.pos[2]),v.look);}
 addEventListener('keydown',e=>{if(e.key==='Escape')backIn();});addEventListener('pageshow',e=>{if(e.persisted)document.getElementById('fade').style.opacity=0;});
-function startTop(instant){if(mode==='walk'){const c=camera.position;before={pos:c.toArray(),look:[c.x-Math.sin(yaw),c.y+Math.tan(pitch),c.z-Math.cos(yaw)]};}{const b=document.getElementById('back');if(b)b.textContent=ROOM==='rooftop'?'← Voltar ao rooftop':'← Voltar à casa';}path=null;photo.o=0;photo.cur=null;photo.mesh.visible=false;photo.world.visible=true;document.body.classList.remove('foto');const B=bounds();setOutside(true);
+function startTop(instant){olhar.zero();if(mode==='walk'){const c=camera.position;before={pos:c.toArray(),look:[c.x-Math.sin(yaw),c.y+Math.tan(pitch),c.z-Math.cos(yaw)]};}{const b=document.getElementById('back');if(b)b.textContent=ROOM==='rooftop'?'← Voltar ao rooftop':'← Voltar à casa';}path=null;photo.o=0;photo.cur=null;photo.mesh.visible=false;photo.world.visible=true;document.body.classList.remove('foto');const B=bounds();setOutside(true);
  const cut=B.y+(meta.cut||2.25);clipPlane.constant=cut+(meta.lift||3.5);lift={from:clipPlane.constant,to:cut,t:-.35};
  if(BG===null)BG=scene.background;scene.background=new THREE.Color(0x1a1b1f);
  const tall=innerWidth<innerHeight,RT=ROOM==='rooftop',K=RT?(tall?1.08:.64):tall?2:1;if(RT&&meta.plan){const p=meta.plan;B.cx=(p.x0+p.x1)/2;B.cz=(p.z0+p.z1)/2;B.ext=p.z1-p.z0;}
@@ -347,16 +355,17 @@ function placeChips(){const show=mode==='top'&&!lift;chipBox.style.display=show?
   c.oy=c.oy===undefined?c.sy:c.oy+(c.sy-c.oy)*.2;c.el.style.left=c.sx+'px';c.el.style.top=c.oy+'px';}}
 // look by dragging, walk by click
 let drag=null,moved=0;const el=renderer.domElement;
-el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;el.setPointerCapture(e.pointerId);});
+el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;olhar.down();el.setPointerCapture(e.pointerId);});
 el.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.x)*(ESP?-1:1),dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
- if(mode!=='walk'){if(mode==='top'){orb.auto=false;orb.az-=dx*.005;orb.el=Math.max(.38,Math.min(1.45,orb.el+dy*.004));}drag={x:e.clientX,y:e.clientY};return;}yaw+=dx*.0042;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*.0042));drag={x:e.clientX,y:e.clientY};if(target)target.look=null;if(path&&moved>6)path.hand=1;});
-el.addEventListener('pointerup',e=>{const was=drag;drag=null;if(!was||moved>6)return;
+ if(mode!=='walk'){if(mode==='top'){orb.auto=false;orb.az-=dx*.005;orb.el=Math.max(.38,Math.min(1.45,orb.el+dy*.004));}drag={x:e.clientX,y:e.clientY};return;}olhar.move(dx*.0042,dy*.0042);drag={x:e.clientX,y:e.clientY};if(target)target.look=null;if(path&&moved>6)path.hand=1;});
+el.addEventListener('pointerup',e=>{const was=drag;drag=null;if(was&&moved>6&&mode==='walk')olhar.up();if(!was||moved>6)return;
  const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX/innerWidth*2-1)*(ESP?-1:1),-e.clientY/innerHeight*2+1),camera);
  const hs=rc.intersectObjects(floorMeshes,false).filter(h=>mode!=='top'||h.point.y<clipPlane.constant-.05);const h=hs.find(h=>h.face&&h.face.normal&&Math.abs(h.object.localToWorld(h.face.normal.clone()).sub(h.object.localToWorld(new THREE.Vector3())).normalize().y)>.8);
  if(mode==='top'){if(h)enterAt(h.point,null);return;}if(mode!=='walk')return;
  const f=hs.find(solid);if(!f||/Backdrop/.test(f.object.name))return;const ny=f.face.normal.clone().transformDirection(f.object.matrixWorld).y;f.up=Math.abs(ny)>.8;
  if(f.up&&f.point.y>camera.position.y)return;   // the ceiling
  if(f.up&&Math.abs(f.point.y-floorY(f.point.x,f.point.z,f.point.y))<.12)walkTo(clampWalk(f.point.clone()));else walkNear(f);});
+el.addEventListener('pointercancel',()=>{drag=null;});
 el.addEventListener('wheel',e=>{if(mode==='top'){orb.r=Math.max(4,Math.min(80,orb.r*(1+e.deltaY*.001)));orb.auto=false;return;}camera.fov=Math.max(35,Math.min(80,camera.fov+e.deltaY*.03));camera.updateProjectionMatrix();},{passive:true});
 const joy=document.getElementById('joy'),knob=joy.querySelector('i');let jv=null;
 joy.addEventListener('pointerdown',e=>{e.stopPropagation();joy.setPointerCapture(e.pointerId);jv={f:0,s:0};});
@@ -378,7 +387,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
   camera.quaternion.slerpQuaternions(fly.q0,fly.q1,Math.min(1,k*1.15));
   if(fly.entering&&clipPlane.constant<NOCUT&&camera.position.y<clipPlane.constant-.15){clipPlane.constant=NOCUT;setOutside(false);if(BG!==null)scene.background=BG;}
   if(fly.t>=1){const d=fly.done;fly=null;d&&d();}}
- else if(meta){let f=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0),s=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);if(jv){f=jv.f;s=jv.s*.7;}if(ESP)s=-s;
+ else if(meta){olhar.step(dt);let f=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0),s=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);if(jv){f=jv.f;s=jv.s*.7;}if(ESP)s=-s;
   const y0=camera.position.y,sp=keys['shift']?2.6:1.5,ac=1-Math.exp(-dt*(f||s?6:9));if(f||s){target=null;path=null;}
   vel.x+=((-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp-vel.x)*ac;vel.z+=((-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp-vel.z)*ac;const mv=Math.hypot(vel.x,vel.z)>.03;
   if(mv){const C=camera.position,F=floorY(C.x,C.z),k=clampWalk(C.clone(),F),off=Math.hypot(k.x-C.x,k.z-C.z);if(off>.05){C.x+=(k.x-C.x)*Math.min(1,dt*5);C.z+=(k.z-C.z)*Math.min(1,dt*5);}else{C.x+=vel.x*dt;clampWalk(C,F);C.z+=vel.z*dt;clampWalk(C,F);}}
