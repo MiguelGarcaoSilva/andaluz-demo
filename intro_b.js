@@ -53,7 +53,9 @@ window.playIntro=function(opt){
   removeEventListener('resize',place);EV.forEach(([n,f])=>removeEventListener(n,f,true));done();};
  const fade=(l,s)=>{for(const e of l){e.style.transition='opacity '+s+'s ease';e.style.opacity=0;}};
  const skip=()=>{if(over||skipping)return;skipping=performance.now();cancelAnimationFrame(raf);doReveal();fade([back,film,cap,hello,pill,foot].filter(Boolean),.45);setTimeout(stop,460);};
- const EV=[['pointerdown',swallow],['pointerup',swallow],['pointermove',e=>e.stopPropagation()],['click',e=>{swallow(e);skip();}],['keydown',e=>{if(['Shift','Control','Alt','Meta'].includes(e.key)||e.metaKey||e.ctrlKey)return;swallow(e);skip();}]];
+ /* a tap skips as soon as the finger lifts: a browser may leave out the click after a pointerdown that was held back. The click that follows finds the film already on its way out */
+ let tap=null;const down=e=>{swallow(e);tap=[e.clientX,e.clientY];},up=e=>{swallow(e);const t=tap;tap=null;if(t&&!e.button&&Math.hypot(e.clientX-t[0],e.clientY-t[1])<16)skip();};
+ const EV=[['pointerdown',down],['pointerup',up],['pointermove',e=>e.stopPropagation()],['click',e=>{swallow(e);skip();}],['keydown',e=>{if(['Shift','Control','Alt','Meta'].includes(e.key)||e.metaKey||e.ctrlKey)return;swallow(e);skip();}]];
  EV.forEach(([n,f])=>addEventListener(n,f,true));
 
  /* the names follow the clock of the film, not the clock of the page: if the film waits, they wait */
