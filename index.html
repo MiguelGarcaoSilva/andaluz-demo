@@ -332,7 +332,11 @@ async function go(k,F,push=true){if(busy){queued=[k,F,push];return;}if(k===cur)r
  await wait(1100);if(k!=='building')perto(F,0);$('#'+k).classList.add('ready');tools();busy=false;flush();if(k==='topo'&&hasCapa&&!capaAuto)setTimeout(()=>{if(cur==='topo'&&!capaAuto){capaAuto=true;capa(true);}},700);}
 /* free walk on the roof: on when rooms/rooftop.json is the new model */
 const ROOF_WALK=true;
-function tools(){const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=$('#mapaB').hidden=!f;if(!f)mapa.classList.remove('on');$('#lt').hidden=!f||!hasMeio||LETRAS;$('#lb').hidden=$('#ll').hidden=!f||!hasMeio||!LETRAS;$('#sun').hidden=!(t||r||f&&hasNight);if(r)poolLoad();$('#capaB').hidden=!(t&&hasCapa);$('#walkR').hidden=!(ROOF_WALK&&(r||t));$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
+/* the model of the walk comes while the visitor looks at the plan, so that "walk" opens sooner; never on phones or when data is being saved */
+const pre=new Set();
+function preWalk(k,ms){const u='rooms/'+(k==='flat'?'apt':'rooftop')+'.glb',n=navigator.connection||{};if(pre.has(u)||matchMedia('(hover:none)').matches||n.saveData||/2g|3g/.test(n.effectiveType||''))return;setTimeout(()=>{if(pre.has(u)||(cur==='topo'?'roof':cur)!==k)return;pre.add(u);fetch(u,{priority:'low'}).then(r=>r.ok?r.arrayBuffer():0).catch(()=>pre.delete(u));},ms);}
+$('#walk').addEventListener('pointerenter',()=>preWalk('flat',0));$('#walkR').addEventListener('pointerenter',()=>preWalk('roof',0));
+function tools(){if(cur==='flat')preWalk('flat',2500);const f=cur==='flat',r=cur==='roof',t=cur==='topo',b=cur==='building',v=cur==='volta';$('#tools').hidden=false;$('#lf').hidden=$('#walk').hidden=$('#mapaB').hidden=!f;if(!f)mapa.classList.remove('on');$('#lt').hidden=!f||!hasMeio||LETRAS;$('#lb').hidden=$('#ll').hidden=!f||!hasMeio||!LETRAS;$('#sun').hidden=!(t||r||f&&hasNight);if(r)poolLoad();$('#capaB').hidden=!(t&&hasCapa);$('#walkR').hidden=!(ROOF_WALK&&(r||t));$('#above').hidden=f;$('#above').textContent=t?'Voltar ao deck':b?'Rodar o edifício':v?'Ver na avenida':'Ver de cima';sunTo($('#sun input').value/100);}
 let hasNight=false;
 let hasCapa=false,capaAuto=false;
 function capa(open){$('#topo').classList.toggle('aberto',open);$('#capaB').textContent=open?'Pôr a cobertura':'Tirar a cobertura';}

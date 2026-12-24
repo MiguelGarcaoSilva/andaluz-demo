@@ -92,13 +92,15 @@ const AGUA={value:0},C_LM=THREE.ShaderChunk.lights_fragment_maps;const lmMats=ne
 async function load(room){
  meta=await (await fetch(BASE+room+'.json')).json();
  renderer.toneMappingExposure=Math.pow(2,meta.exposure||0);
+ // the model is the heaviest file: it starts at once, beside the light pictures, not after them
+ const model=new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(BASE+room+'.glb',e=>{const l=document.querySelector('#load b i');if(l)l.style.transform='scaleX('+Math.min(.99,e.loaded/(meta.bytes||e.total||e.loaded*1.3))+')';});model.catch(()=>{});
  const lms=await Promise.all((meta.lightmaps||[]).map(l=>(SMALL?TL.loadAsync(BASE+'m/'+l.file).catch(()=>TL.loadAsync(BASE+l.file)):TL.loadAsync(BASE+l.file)).then(t=>{t.flipY=false;t.channel=1;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;return t;})));
  // soft reflections need little: a small copy feeds the filter, the full picture stays for the mirrors only
  const soft=t=>{const c=document.createElement('canvas'),w=Math.min(SMALL?512:1024,t.image.width);c.width=w;c.height=w/2;c.getContext('2d').drawImage(t.image,0,0,w,w/2);const q=new THREE.CanvasTexture(c);q.mapping=THREE.EquirectangularReflectionMapping;q.colorSpace=THREE.SRGBColorSpace;const r=pmrem.fromEquirectangular(q).texture;q.dispose();return r;};
  if(meta.env)scene.environment=soft(await TL.loadAsync(BASE+meta.env));
  // reflections per room: closed rooms must not mirror the living room or the sky
  const envs={},envTex={};await Promise.all(Object.entries(meta.envs||{}).map(([k,f])=>TL.loadAsync(BASE+f).then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;envs[k]=soft(t);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;envTex[k]=t;}).catch(()=>{})));
- const g=await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')).loadAsync(BASE+room+'.glb',e=>{const l=document.querySelector('#load b i');if(l)l.style.transform='scaleX('+Math.min(.99,e.loaded/(meta.bytes||e.total||e.loaded*1.3))+')';});
+ const g=await model;
  // phones: at most 512 px per material texture, before anything reaches the GPU
  if(matchMedia('(hover:none)').matches){const done=new Set();g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))for(const k in m){const t=m[k];if(!t||!t.isTexture||!t.image||done.has(t.source))continue;done.add(t.source);const w=t.image.width,h=t.image.height,f=(w>=4000&&w===2*h?2048:512)/Math.max(w,h);if(!(f<1))continue;const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*f));c.height=Math.max(1,Math.round(h*f));c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image.close&&t.image.close();t.source.data=c;t.needsUpdate=true;}});}
  // five gym pieces left at the origin of the rooftop model, under the deck edge
@@ -214,6 +216,12 @@ function route(pos,name){if(!meta||!(meta.walk||[]).length)return null;const g=g
  let P=pts;for(let k=0;k<160;k++)for(let i=1;i<P.length-1;i++){const x=(P[i-1][0]+P[i+1][0])/2*.6+P[i][0]*.4,z=(P[i-1][1]+P[i+1][1])/2*.6+P[i][1]*.4;if(at(x,z)<=Math.max(at(P[i][0],P[i][1]),.55))P[i]=[x,z];}
  for(let k=0;k<6;k++)P=P.map((p,i)=>i&&i<P.length-1?[(P[i-1][0]+2*p[0]+P[i+1][0])/4,(P[i-1][1]+2*p[1]+P[i+1][1])/4]:p);
  const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return {P,L,len:L[L.length-1],s:0,v:0};}
+/* a tap on a wall or on furniture: up to it, on this side. The spot is moved back towards the visitor until the way there is a direct one */
+function walkNear(h){const C=camera.position,dx=h.point.x-C.x,dz=h.point.z-C.z,D=Math.hypot(dx,dz);
+ for(let s=D-(h.up?0:.45);s>.5;s-=.5){const p=clampWalk(new THREE.Vector3(C.x+dx*s/D,h.point.y,C.z+dz*s/D)),d=Math.hypot(p.x-C.x,p.z-C.z);if(d<.4)return;const q=route([p.x,0,p.z]);if(q&&q.P.length>1&&q.len<1.5*d+1){q.free=1;vel.set(0,0,0);depart(q,null);return;}}}
+const doorSet=new Set();
+/* what the tap really touches: glass, sheers and doors let it through, walls do not */
+const solid=h=>{const m=[].concat(h.object.material)[0];if(m.transparent||!h.face)return false;if(!doorSet.size)for(const d of doors.L)d.n.traverse(o=>doorSet.add(o));return !doorSet.has(h.object);};
 function walkTo(p){vel.set(0,0,0);target=null;const q=route([p.x,0,p.z]);if(q){q.free=1;depart(q,null);}else target={p,keepLook:true,t:0};}
 const along=(q,s)=>{s=Math.max(0,Math.min(q.len,s));let i=1;while(i<q.L.length-1&&q.L[i]<s)i++;const a=q.L[i-1],b=q.L[i],t=b>a?(s-a)/(b-a):0;return [q.P[i-1][0]+(q.P[i][0]-q.P[i-1][0])*t,q.P[i-1][1]+(q.P[i][1]-q.P[i-1][1])*t];};
 /* The whole trip in advance, 60 samples a second: speed from length and curvature, gaze from the way ahead, both smoothed in time.
@@ -346,7 +354,9 @@ el.addEventListener('pointerup',e=>{const was=drag;drag=null;if(!was||moved>6)re
  const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX/innerWidth*2-1)*(ESP?-1:1),-e.clientY/innerHeight*2+1),camera);
  const hs=rc.intersectObjects(floorMeshes,false).filter(h=>mode!=='top'||h.point.y<clipPlane.constant-.05);const h=hs.find(h=>h.face&&h.face.normal&&Math.abs(h.object.localToWorld(h.face.normal.clone()).sub(h.object.localToWorld(new THREE.Vector3())).normalize().y)>.8);
  if(mode==='top'){if(h)enterAt(h.point,null);return;}if(mode!=='walk')return;
- if(h)walkTo(clampWalk(h.point.clone()));});
+ const f=hs.find(solid);if(!f||/Backdrop/.test(f.object.name))return;const ny=f.face.normal.clone().transformDirection(f.object.matrixWorld).y;f.up=Math.abs(ny)>.8;
+ if(f.up&&f.point.y>camera.position.y)return;   // the ceiling
+ if(f.up&&Math.abs(f.point.y-floorY(f.point.x,f.point.z,f.point.y))<.12)walkTo(clampWalk(f.point.clone()));else walkNear(f);});
 el.addEventListener('wheel',e=>{if(mode==='top'){orb.r=Math.max(4,Math.min(80,orb.r*(1+e.deltaY*.001)));orb.auto=false;return;}camera.fov=Math.max(35,Math.min(80,camera.fov+e.deltaY*.03));camera.updateProjectionMatrix();},{passive:true});
 const joy=document.getElementById('joy'),knob=joy.querySelector('i');let jv=null;
 joy.addEventListener('pointerdown',e=>{e.stopPropagation();joy.setPointerCapture(e.pointerId);jv={f:0,s:0};});
@@ -355,7 +365,9 @@ joy.addEventListener('pointermove',e=>{if(!jv)return;const r=joy.getBoundingClie
 for(const t of ['touchstart','touchmove'])joy.addEventListener(t,e=>e.preventDefault(),{passive:false});addEventListener('contextmenu',e=>e.preventDefault());
 joy.addEventListener('pointercancel',()=>{jv=null;knob.style.transform='';});
 joy.addEventListener('pointerup',()=>{jv=null;knob.style.transform='';});
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('keydown',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey)keys[e.key.toLowerCase()]=true;});
+/* a key let go outside this window is never announced: without this the visitor would go on walking alone */
+const freeze=()=>{for(const k in keys)keys[k]=false;};addEventListener('blur',freeze);document.addEventListener('visibilitychange',()=>{if(document.hidden)freeze();});addEventListener('keyup',e=>{if(e.key==='Meta'||e.key==='Control')freeze();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
