@@ -5,7 +5,7 @@
    window.playIntro({onReveal, onDone, onIdle, hold}) -> controller {skip, ready, seek} or null when the film does not play. */
 (function(){
 'use strict';
-const HERE=(document.currentScript&&document.currentScript.src||location.href).replace(/[^/]*$/,'')+'intro_b/',V='?v=6';
+const HERE=(document.currentScript&&document.currentScript.src||location.href).replace(/[^/]*$/,'')+'intro_b/',V='?v=7';
 /* seconds of the clip: in, out, name, finish; the first one is the title of the book, in copper capitals */
 const NAMES=/*NAMES*/[
  [4.8,8.4,"UMA LUZ SOBRE A CIDADE","Em Santarém",1],
